@@ -25,13 +25,17 @@
             <div class="container flex-topo">
                 <a href="../index.html" class="logo">
                     <img
-                        src="../img/logo/logo.svg"
+                        src="../img/logo/logo-completa.png"
                         alt="Entrelinhas"
                         class="logo-img"
                     />
                 </a>
+                <button class="btn-hamburguer" id="btnHamburguer" aria-label="Abrir menu" aria-expanded="false">
+                    <i class="bx bx-menu"></i>
+                </button>
 
-                <nav class="menu">
+
+                <nav class="menu" id="menuPrincipal">
                     <a href="../index.html">Início</a>
                     <a href="explorarlivros.html" class="ativo"
                         >Explorar Livros</a
@@ -50,8 +54,14 @@
                 <p>Descubra novos títulos e autores</p>
             </div>
 
+            <button type="button" class="btn-abrir-filtros" id="btnAbrirFiltros" aria-expanded="false">
+                <i class="bx bx-search"></i>
+                <span>Filtros</span>
+            </button>
+
             <div class="layout-explorar">
-                <aside class="barra-filtros">
+                <aside class="barra-filtros" id="barraFiltros">
+                    <div class="topo-filtros-mobile">
                     <h2>Filtros</h2>
 
                     <div class="grupo-filtro">
@@ -85,6 +95,7 @@
                             </option>
                         </select>
                     </div>
+                </div>
                 </aside>
 
                 <section class="area-livros">
@@ -589,7 +600,7 @@
                             Não encontrou o livro que procurava? Cadastre e
                             compartilhe com a comunidade.
                         </p>
-                        <a href="#" class="btn-cadastrar">+ Cadastrar livro</a>
+                        <a href="cadastrarLivro.html" class="btn-cadastrar">+ Cadastrar livro</a>
                     </div>
                 </section>
             </div>
@@ -662,5 +673,6 @@
         </div>
 
         <script src="../js/explorarlivros.js"></script>
+    <script src="../js/geral.js"></script>
     </body>
 </html>

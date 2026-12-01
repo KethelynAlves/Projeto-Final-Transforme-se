@@ -12,6 +12,9 @@
             rel="stylesheet"
         />
 
+        <!-- Load an icon library to show a hamburger menu (bars) on small screens -->
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">   
+
         <link
             href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"
             rel="stylesheet"
@@ -25,16 +28,20 @@
     <header class="topo">
         <div class="container flex-topo">
             <a href="../index.html" class="logo">
-                <img src="../img/logo/logo.svg" alt="Entrelinhas" class="logo-img">
+                <img src="../img/logo/logo-completa.png" alt="Entrelinhas" class="logo-img">
             </a>
 
-            <nav class="menu">
+            <button class="btn-hamburguer" id="btnHamburguer" aria-label="Abrir menu" aria-expanded="false">
+                <i class="bx bx-menu"></i>
+            </button>
+
+            <nav class="menu" id="menuPrincipal">
                 <a href="../index.html">Início</a>
                 <a href="explorarlivros.html">Explorar Livros</a>
                 <a href="minhaEstante.html">Minha Estante</a>
                 <a href="cadastrarLivro.html" class="ativo">Cadastrar Livro</a>
                 <a href="#">Perfil</a>
-                    <a href="login.html" class="btn-entrar">Entrar</a>
+                <a href="login.html" class="btn-entrar">Entrar</a>
             </nav>
         </div>
     </header>
@@ -111,6 +118,7 @@
             </nav>
         </div>
     </footer>
+    <script src="../js/geral.js"></script>
 
 </body>
 </html>

@@ -5,6 +5,24 @@ const cardsLivros = document.querySelectorAll('.card-livro');
 const tituloContador = document.querySelector('.topo-lista h2');
 const botoesEstante = document.querySelectorAll('.btn-adicionar');
 const cardContainer = document.querySelector(".grade-livros-estante");
+const btnAbrirFiltros = document.getElementById('btnAbrirFiltros');
+const btnFecharFiltros = document.getElementById('btnFecharFiltros');
+const barraFiltros = document.getElementById('barraFiltros');
+
+    if (btnAbrirFiltros && barraFiltros) {
+        btnAbrirFiltros.addEventListener('click', () => {
+            const aberto = barraFiltros.classList.toggle('aberto');
+            btnAbrirFiltros.setAttribute('aria-expanded', aberto);
+        });
+    }
+
+    if (btnFecharFiltros && barraFiltros) {
+        btnFecharFiltros.addEventListener('click', () => {
+            barraFiltros.classList.remove('aberto');
+            btnAbrirFiltros.setAttribute('aria-expanded', 'false');
+        });
+    }
+
 
 function verificarCategoria(etiqueta, categoriaEscolhida) {
     if (categoriaEscolhida === '') return true;
