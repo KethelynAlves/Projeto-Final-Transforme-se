@@ -1,0 +1,82 @@
+document.addEventListener("DOMContentLoaded", () => {
+    const API_URL = "http://localhost:8080/api/livros";
+    const formCadastro = document.querySelector(".form-cadastro");
+
+    if (!formCadastro) return;
+
+    function lerArquivoComoBase64(arquivo) {
+        return new Promise((resolve, reject) => {
+            const leitor = new FileReader();
+            leitor.onload = () => resolve(leitor.result);
+            leitor.onerror = () => reject(new Error("Falha ao ler a imagem"));
+            leitor.readAsDataURL(arquivo);
+        });
+    }
+
+    formCadastro.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+
+        const titulo = document.getElementById("titulo").value.trim();
+        const autor = document.getElementById("autor").value.trim();
+        const genero = document.getElementById("genero").value;
+        const valorAno = document.getElementById("ano").value;
+        const sinopse = document.getElementById("sinopse").value.trim();
+        const inputCapa = document.getElementById("capa");
+
+        const anoNumerico = valorAno
+            ? parseInt(valorAno.substring(0, 4), 10)
+            : 2026;
+
+        let capaUrl = "../img/logo/icone.png";
+        if (inputCapa && inputCapa.files && inputCapa.files[0]) {
+            try {
+                capaUrl = await lerArquivoComoBase64(inputCapa.files[0]);
+            } catch (erro) {
+                console.warn(
+                    "Não foi possível ler a imagem, usando capa padrão:",
+                    erro,
+                );
+            }
+        }
+
+        const novoLivro = {
+            titulo,
+            autor,
+            genero: genero.toUpperCase(),
+            status: "Não iniciado",
+            sinopse: sinopse || "Sinopse cadastrada pela comunidade.",
+            gancho: sinopse
+                ? sinopse.slice(0, 90) + "..."
+                : "Novo livro adicionado pela comunidade.",
+            nota: 5.0,
+            anoPublicacao: anoNumerico,
+            capaUrl,
+        };
+
+        const criados = JSON.parse(
+            localStorage.getItem("livrosCriadosIds") || "[]",
+        );
+        if (livroSalvo && livroSalvo.id && !criados.includes(livroSalvo.id)) {
+            criados.push(livroSalvo.id);
+            localStorage.setItem("livrosCriadosIds", JSON.stringify(criados));
+        }
+
+        try {
+            const resposta = await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(novoLivro),
+            });
+
+            if (resposta.ok) {
+                alert("Livro cadastrado com sucesso!");
+                window.location.href = "explorarlivros.html";
+            } else {
+                alert("Erro ao cadastrar livro. Verifique os campos.");
+            }
+        } catch (erro) {
+            console.error("Erro ao conectar com o Spring Boot:", erro);
+            alert("Servidor offline. Inicie o back-end na porta 8080.");
+        }
+    });
+});

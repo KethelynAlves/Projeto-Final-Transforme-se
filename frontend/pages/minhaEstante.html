@@ -25,15 +25,19 @@
             <div class="container flex-topo">
                 <a href="../index.html" class="logo">
                     <img
-                        src="../img/logo/logo.png"
+                        src="../img/logo/logo-completa.png"
                         alt="Entrelinhas"
                         class="logo-img"
                     />
                 </a>
-                <button class="btn-hamburguer" id="btnHamburguer" aria-label="Abrir menu" aria-expanded="false">
+                <button
+                    class="btn-hamburguer"
+                    id="btnHamburguer"
+                    aria-label="Abrir menu"
+                    aria-expanded="false"
+                >
                     <i class="bx bx-menu"></i>
                 </button>
-
 
                 <nav class="menu" id="menuPrincipal">
                     <a href="../index.html">Início</a>
@@ -236,31 +240,49 @@
                     >
                 </div>
             </section>
+            <section class="secao-livros-criados" id="secaoLivrosCriados">
+                <h2 class="section-heading">Livros que você criou</h2>
+                <div class="grade-livros-criados" id="gradeLivrosCriados"></div>
+            </section>
         </main>
 
         <footer class="footer">
-        <div class="footer-container">
-            <div>
-                <img src="../img/logo/icone.png" alt="Mascote" class="footer-logo">
-                <span>&copy; Entrelinhas 2026</span>
+            <div class="footer-container">
+                <div>
+                    <img
+                        src="../img/logo/icone.png"
+                        alt="Mascote"
+                        class="footer-logo"
+                    />
+                    <span>&copy; Entrelinhas 2026</span>
+                </div>
+                <nav class="footer-nav">
+                    <ul>
+                        <li><a href="../index.html">Início</a></li>
+                        <li>
+                            <a href="explorarlivros.html">Explorar livros</a>
+                        </li>
+                        <li><a href="minhaEstante.html">Minha estante</a></li>
+                        <li>
+                            <a href="cadastrarLivro.html">Cadastro de Livros</a>
+                        </li>
+                        <li><a href="#">Contato</a></li>
+                        <li class="footer-social">
+                            <a href="#" aria-label="Instagram"
+                                ><i class="bx bxl-instagram"></i
+                            ></a>
+                            <a href="#" aria-label="Facebook"
+                                ><i class="bx bxl-facebook-circle"></i
+                            ></a>
+                            <a href="#" aria-label="TikTok"
+                                ><i class="bx bxl-tiktok"></i
+                            ></a>
+                            <span>@entrelinhas</span>
+                        </li>
+                    </ul>
+                </nav>
             </div>
-            <nav class="footer-nav">
-                <ul>
-                    <li><a href="../index.html">Início</a></li>
-                    <li><a href="explorarlivros.html">Explorar livros</a></li>
-                    <li><a href="minhaEstante.html">Minha estante</a></li>
-                    <li><a href="cadastrarLivro.html">Cadastro de Livros</a></li>
-                    <li><a href="#">Contato</a></li>
-                    <li class="footer-social">
-                        <a href="#" aria-label="Instagram"><i class="bx bxl-instagram"></i></a>
-                        <a href="#" aria-label="Facebook"><i class="bx bxl-facebook-circle"></i></a>
-                        <a href="#" aria-label="TikTok"><i class="bx bxl-tiktok"></i></a>
-                        <span>@entrelinhas</span>
-                    </li>
-                </ul>
-            </nav>
-        </div>
-    </footer>
+        </footer>
 
         <!-- Estrutura do Pop-up (Modal)-->
         <div id="bookModal" class="modal-overlay" aria-hidden="true">
@@ -345,7 +367,7 @@
             </div>
         </div>
 
-        <script src="../js/scriptMinhaEstante.js"></script>
-    <script src="../js/geral.js"></script>
+        <script src="../js/minhaEstante.js"></script>
+        <script src="../js/geral.js"></script>
     </body>
 </html>

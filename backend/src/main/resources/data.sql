@@ -46,7 +46,7 @@ INSERT INTO livro (titulo, autor, genero, status, sinopse, ano_publicacao, capa_
     'Não iniciado',
     'Um ensaio baseado nas conferências do líder indígena Ailton Krenak, que critica o conceito ocidental de humanidade separado da natureza. O autor alerta sobre a crise socioambiental provocada pelo consumo desenfreado e pelo capitalismo selvagem, propondo que a humanidade mude sua relação com a Terra. Para Krenak, "adiar o fim do mundo" significa valorizar a diversidade cultural, resgatar saberes ancestrais e aprender a habitar o planeta de forma efetiva e integrada, em vez de destrutiva.',
     2019,
-    'img/livros/ideias-adiar-fim-mundo.jpg'
+    'img/livros/adiar-fim-mundo.jpg'
 ),
 (
     'Olhares Negros: Raça e Representação',
@@ -64,7 +64,7 @@ INSERT INTO livro (titulo, autor, genero, status, sinopse, ano_publicacao, capa_
     'Não iniciado',
     'Apresenta a história da humanidade sob a perspectiva de uma batalha espiritual e cósmica entre o bem e o mal, liderada por Cristo e Satanás. Misturando teologia e história, a obra traça uma linha do tempo que começa na destruição de Jerusalém e passa pelas perseguições medievais e pela Reforma Protestante. Por fim, o livro avança para as profecias do fim dos tempos, descrevendo os eventos finais da Terra e a promessa do retorno de Jesus para a erradicação definitiva do sofrimento.',
     1858,
-    'img/livros/o-grande-conflito.jpg'
+    'img/livros/grande-conflito.jpg'
 ),
 (
     'Orgulho e Preconceito',
@@ -100,7 +100,7 @@ INSERT INTO livro (titulo, autor, genero, status, sinopse, ano_publicacao, capa_
     'Não iniciado',
     'Um romance do Destino. Vítima e vingador, Edmond Dantès, o personagem central, encarna ele próprio, o destino. A história de um homem bom a quem roubam a liberdade e o amor. No cativeiro trava amizade com o abade Faria, que lhe oferece ajuda para a fuga. Um homem que regressará coberto de riquezas, vingador impiedoso, para além de toda a lei humana ou divina.',
     1844,
-    'img/livros/o-conde-de-monte-cristo.jpg'
+    'img/livros/conde-monte-cristo.jpg'
 ),
 (
     'O Diário de Anne Frank',
