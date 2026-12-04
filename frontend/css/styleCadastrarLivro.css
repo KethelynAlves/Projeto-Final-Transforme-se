@@ -121,3 +121,22 @@
         width: 100%;
     }
 }
+
+.mensagem-erro-campo {
+    display: none;
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #c62828;
+    line-height: 1.3;
+}
+
+.mensagem-erro-campo.visivel {
+    display: block;
+}
+
+.pagina-login input.campo-invalido,
+.pagina-cadastro .campo input.campo-invalido {
+    border-color: #c62828 !important;
+    background-color: #fff5f5;
+}
