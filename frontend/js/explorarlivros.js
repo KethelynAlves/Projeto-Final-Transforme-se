@@ -24,7 +24,6 @@ document.addEventListener("DOMContentLoaded", () => {
     let todosOsLivros = [];
     let livroAtualModal = null;
 
-    // FILTRO MOBILE
     if (btnAbrirFiltros && barraFiltros) {
         btnAbrirFiltros.addEventListener("click", () => {
             const aberto = barraFiltros.classList.toggle("aberto");
@@ -39,7 +38,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // BUSCA OS LIVROS (SPRING BOOT / H2)
     async function carregarLivros() {
         try {
             const resposta = await fetch(API_URL);
@@ -56,11 +54,21 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // ESTANTE UNIFICADA (CARD + POP-UP)
     function estaNaEstante(livro) {
-        return Boolean(
-            livro && livro.status && livro.status !== "Não iniciado",
-        );
+        if (!livro || !livro.status) return false;
+        const s = String(livro.status).trim().toLowerCase();
+        return [
+            "não iniciado",
+            "nao iniciado",
+            "incompleto",
+            "leitura iniciada",
+            "lendo",
+            "quero ler",
+            "completo",
+            "concluído",
+            "concluido",
+            "lido",
+        ].includes(s);
     }
 
     function sincronizarBotoesEstante(livro) {
@@ -89,7 +97,8 @@ document.addEventListener("DOMContentLoaded", () => {
     async function alternarEstante(livro) {
         if (!livro) return;
 
-        const novoStatus = estaNaEstante(livro) ? "Não iniciado" : "Quero ler";
+        const jaSalvo = estaNaEstante(livro);
+        const novoStatus = jaSalvo ? "Fora da estante" : "Não iniciado";
         livro.status = novoStatus;
 
         sincronizarBotoesEstante(livro);
@@ -123,7 +132,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // RENDERIZA CARDS DO BANCO
     function gerarEstrelas(nota) {
         const arredondada = Math.round(nota || 5);
         return "★".repeat(arredondada) + "☆".repeat(5 - arredondada);
@@ -143,7 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        lista.forEach((livro) => {
+        lista.forEach((livro, indice) => {
             const card = document.createElement("article");
             card.className = "card-livro";
 
@@ -152,8 +160,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 : livro.capaUrl.startsWith("data:") ||
                     livro.capaUrl.startsWith("http") ||
                     livro.capaUrl.startsWith("../")
-                    ? livro.capaUrl
-                    : `../${livro.capaUrl}`;
+                  ? livro.capaUrl
+                  : `../${livro.capaUrl}`;
 
             const jaNaEstante = estaNaEstante(livro);
 
@@ -182,13 +190,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const livroComCapa = { ...livro, capaUrl: caminhoCapa };
 
-            // Clique no card abre o modal
             card.addEventListener("click", (event) => {
                 if (event.target.closest(".btn-adicionar")) return;
-                abrirModal(livroComCapa);
+                abrirModal(livroComCapa, indice);
             });
 
-            // Clique no botão do card usa a mesma função da estante
             card.querySelector(".btn-adicionar").addEventListener(
                 "click",
                 (e) => {
@@ -202,7 +208,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // FILTROS
     function verificarCategoria(etiqueta, categoriaEscolhida) {
         if (!categoriaEscolhida) return true;
         const gen = etiqueta.toLowerCase();
@@ -281,7 +286,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (selectCategoria)
         selectCategoria.addEventListener("change", filtrarLivros);
 
-    // ROLETA "ME SURPREENDA"
     function tocarSomRoleta(tipo) {
         const audioCtx = new (
             window.AudioContext || window.webkitAudioContext
@@ -372,8 +376,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // MODAL DE DETALHES
-    function abrirModal(livro) {
+    function abrirModal(livro, indiceLivro = 0) {
         if (!modal) return;
         livroAtualModal = livro;
 
@@ -389,6 +392,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         modal.classList.add("open");
         modal.setAttribute("aria-hidden", "false");
+        window.EntrelinhasAvaliacoes?.montarNoModal({
+            modal,
+            livro,
+            indiceLivro,
+        });
     }
 
     function fecharModal() {
@@ -408,9 +416,8 @@ document.addEventListener("DOMContentLoaded", () => {
             fecharModal();
     });
 
-    // MODO OFFLINE (GITHUB PAGES)
     function ativarModoOffline() {
-        document.querySelectorAll(".card-livro").forEach((card) => {
+        document.querySelectorAll(".card-livro").forEach((card, indice) => {
             const btn = card.querySelector(".btn-adicionar");
             const objOffline = {
                 id: null,
@@ -423,7 +430,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 sinopse:
                     card.querySelector(".gancho-hover p")?.textContent.trim() ||
                     "Sinopse do livro.",
-                status: "Não iniciado",
+                status: "Fora da estante",
                 _botaoCardRef: btn,
             };
 
@@ -436,7 +443,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             card.addEventListener("click", (event) => {
                 if (event.target.closest(".btn-adicionar")) return;
-                abrirModal(objOffline);
+                abrirModal(objOffline, indice);
             });
         });
     }

@@ -16,7 +16,76 @@ document.addEventListener("DOMContentLoaded", () => {
     let todosOsLivrosBanco = [];
     let filtroStatusAtual = "todos";
 
-    // CARREGAR LIVROS DO SPRING BOOT (H2)
+    function normalizarTexto(valor) {
+        return String(valor || "")
+            .toLowerCase()
+            .trim();
+    }
+
+    function estaNaEstante(livro) {
+        const s = normalizarTexto(livro && livro.status);
+        if (
+            !s ||
+            s === "fora da estante" ||
+            s === "removido" ||
+            s === "nenhum"
+        ) {
+            return false;
+        }
+        return [
+            "não iniciado",
+            "nao iniciado",
+            "nao-iniciado",
+            "incompleto",
+            "leitura iniciada",
+            "lendo",
+            "quero ler",
+            "completo",
+            "concluído",
+            "concluido",
+            "leitura concluída",
+            "leitura concluida",
+            "lido",
+        ].includes(s);
+    }
+
+    function mapearStatusParaFiltro(statusBanco) {
+        const s = normalizarTexto(statusBanco);
+        if (
+            s === "completo" ||
+            s === "concluído" ||
+            s === "concluido" ||
+            s === "leitura concluída" ||
+            s === "leitura concluida" ||
+            s === "lido"
+        ) {
+            return "completo";
+        }
+        if (
+            s === "incompleto" ||
+            s === "leitura iniciada" ||
+            s === "lendo" ||
+            s === "quero ler"
+        ) {
+            return "incompleto";
+        }
+        return "nao-iniciado";
+    }
+
+    function obterRotuloBotaoStatus(statusBanco) {
+        const slug = mapearStatusParaFiltro(statusBanco);
+        if (slug === "completo") return "Concluído";
+        if (slug === "incompleto") return "Leitura iniciada";
+        return "Não iniciado";
+    }
+
+    function obterProximoStatus(statusBanco) {
+        const slug = mapearStatusParaFiltro(statusBanco);
+        if (slug === "nao-iniciado") return "Leitura iniciada";
+        if (slug === "incompleto") return "Concluído";
+        return "Não iniciado";
+    }
+
     async function carregarEstante() {
         if (!gradeEstante) return;
 
@@ -26,31 +95,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
             todosOsLivrosBanco = await resposta.json();
             aplicarFiltros();
+            renderizarLivrosCriados(todosOsLivrosBanco);
         } catch (erro) {
             console.warn(
                 "Back-end offline, ativando modo estático na estante:",
                 erro,
             );
             configurarModoOffline();
+            renderizarLivrosCriados([]);
         }
-    }
-
-    // Mapeia os status do banco para os botões da tela
-    function mapearStatusParaFiltro(statusBanco) {
-        if (!statusBanco) return "nao-iniciado";
-        const s = String(statusBanco).toLowerCase().trim();
-
-        if (s === "lido" || s === "completo") return "completo";
-        if (s === "lendo" || s === "incompleto" || s === "quero ler")
-            return "incompleto";
-        if (
-            s === "não iniciado" ||
-            s === "nao iniciado" ||
-            s === "nao-iniciado"
-        )
-            return "nao-iniciado";
-
-        return "nao-iniciado";
     }
 
     function gerarEstrelas(nota) {
@@ -58,7 +111,22 @@ document.addEventListener("DOMContentLoaded", () => {
         return "★".repeat(qtd) + "☆".repeat(5 - qtd);
     }
 
-    // RENDERIZAR OS CARDS DA ESTANTE
+    function aplicarEstiloBotaoStatus(btn, slug) {
+        btn.style.backgroundColor = "";
+        btn.style.color = "";
+        btn.style.borderColor = "";
+
+        if (slug === "completo") {
+            btn.style.backgroundColor = "#4a7c59";
+            btn.style.color = "#ffffff";
+            btn.style.borderColor = "#4a7c59";
+        } else if (slug === "incompleto") {
+            btn.style.backgroundColor = "#8d5367";
+            btn.style.color = "#ffffff";
+            btn.style.borderColor = "#8d5367";
+        }
+    }
+
     function renderizarCards(lista) {
         gradeEstante.innerHTML = "";
 
@@ -72,14 +140,17 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        lista.forEach((livro) => {
+        lista.forEach((livro, indice) => {
             const caminhoCapa =
-                livro.capaUrl && livro.capaUrl.startsWith("../")
+                livro.capaUrl &&
+                (livro.capaUrl.startsWith("../") ||
+                    livro.capaUrl.startsWith("data:") ||
+                    livro.capaUrl.startsWith("http"))
                     ? livro.capaUrl
                     : `../${livro.capaUrl || "img/logo/icone.png"}`;
 
             const statusSlug = mapearStatusParaFiltro(livro.status);
-            const ehCompleto = statusSlug === "completo";
+            const rotuloBotao = obterRotuloBotaoStatus(livro.status);
 
             const card = document.createElement("article");
             card.className = "card-livro";
@@ -90,7 +161,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <span class="tag-categoria">${livro.genero}</span>
                     <img src="${caminhoCapa}" alt="${livro.titulo}" onerror="this.src='../img/logo/icone.png'" />
                     <div class="gancho-hover">
-                        <p>"${livro.gancho || "Clique para ver detalhes"}"</p>
+                        <p>"${livro.gancho || "Veja mais"}"</p>
                         <span>Clique para ver detalhes</span>
                     </div>
                 </div>
@@ -102,8 +173,8 @@ document.addEventListener("DOMContentLoaded", () => {
                         <span class="nota">${livro.nota ? Number(livro.nota).toFixed(1) : "4.8"}</span>
                     </div>
                     <div style="display: flex; gap: 8px; margin-top: auto;">
-                        <button type="button" class="btn-adicionar" style="flex: 1; ${ehCompleto ? "background-color: #4a7c59; color: #fff;" : ""}">
-                            ${ehCompleto ? "✓ Completo" : "Continuar leitura"}
+                        <button type="button" class="btn-adicionar" style="flex: 1;">
+                            ${rotuloBotao}
                         </button>
                         <button type="button" class="btn-remover-estante" title="Remover da estante"
                             style="padding: 8px 12px; border-radius: 10px; border: 1px solid #d9b8c4; background: #fff; color: #8D5367; cursor: pointer;">
@@ -113,28 +184,25 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
             `;
 
-            // Abrir modal ao clicar no card
+            const btnStatus = card.querySelector(".btn-adicionar");
+            aplicarEstiloBotaoStatus(btnStatus, statusSlug);
+
             card.addEventListener("click", (e) => {
                 if (e.target.closest("button")) return;
-                abrirModal({ ...livro, capaUrl: caminhoCapa });
+                abrirModal({ ...livro, capaUrl: caminhoCapa }, indice);
             });
 
-            // Botão "Continuar leitura" / "Completo" -> atualiza status no banco H2
-            card.querySelector(".btn-adicionar").addEventListener(
-                "click",
-                async (e) => {
-                    e.stopPropagation();
-                    const novoStatus = ehCompleto ? "Incompleto" : "Completo";
-                    await atualizarStatusNoBanco(livro, novoStatus);
-                },
-            );
+            btnStatus.addEventListener("click", async (e) => {
+                e.stopPropagation();
+                const proximoStatus = obterProximoStatus(livro.status);
+                await atualizarStatusNoBanco(livro, proximoStatus);
+            });
 
-            // Botão lixeira -> remove da estante (volta para 'Não iniciado')
             card.querySelector(".btn-remover-estante").addEventListener(
                 "click",
                 async (e) => {
                     e.stopPropagation();
-                    await atualizarStatusNoBanco(livro, "Não iniciado");
+                    await atualizarStatusNoBanco(livro, "Fora da estante");
                 },
             );
 
@@ -155,7 +223,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 aplicarFiltros();
             }
         } catch (erro) {
-            console.error("Erro ao atualizar status no banco:", erro);
+            console.warn("Back-end offline; atualizando estado local:", erro);
+            livro.status = novoStatus;
+            aplicarFiltros();
         }
     }
 
@@ -183,7 +253,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        combinados.forEach((livro) => {
+        combinados.forEach((livro, indice) => {
             const caminhoCapa = !livro.capaUrl
                 ? "../img/logo/icone.png"
                 : livro.capaUrl.startsWith("data:") ||
@@ -195,80 +265,72 @@ document.addEventListener("DOMContentLoaded", () => {
             const card = document.createElement("article");
             card.className = "card-livro";
             card.innerHTML = `
-            <div class="capa-wrapper">
-                <span class="tag-categoria">${livro.genero || "COMUNIDADE"}</span>
-                <img src="${caminhoCapa}" alt="${livro.titulo}" onerror="this.src='../img/logo/icone.png'" />
-            </div>
-            <div class="info-livro">
-                <h3>${livro.titulo}</h3>
-                <p class="autor">${livro.autor}</p>
-                <div class="avaliacao">
-                    <span class="estrelas">★★★★★</span>
-                    <span class="nota">${livro.nota ? Number(livro.nota).toFixed(1) : "5.0"}</span>
+                <div class="capa-wrapper">
+                    <span class="tag-categoria">${livro.genero || "COMUNIDADE"}</span>
+                    <img src="${caminhoCapa}" alt="${livro.titulo}" onerror="this.src='../img/logo/icone.png'" />
                 </div>
-            </div>
-        `;
+                <div class="info-livro">
+                    <h3>${livro.titulo}</h3>
+                    <p class="autor">${livro.autor}</p>
+                    <div class="avaliacao">
+                        <span class="estrelas">★★★★★</span>
+                        <span class="nota">${livro.nota ? Number(livro.nota).toFixed(1) : "5.0"}</span>
+                    </div>
+                </div>
+            `;
 
             card.addEventListener("click", () => {
-                abrirModal({ ...livro, capaUrl: caminhoCapa });
+                abrirModal({ ...livro, capaUrl: caminhoCapa }, indice);
             });
 
             containerCriados.appendChild(card);
         });
     }
 
-    // FILTROS
     function aplicarFiltros() {
-        const termo = (inputBusca?.value || "").toLowerCase().trim();
+        const termo = normalizarTexto(inputBusca?.value);
 
         if (todosOsLivrosBanco.length > 0) {
             const filtrados = todosOsLivrosBanco.filter((livro) => {
+                if (!estaNaEstante(livro)) return false;
+
                 const slug = mapearStatusParaFiltro(livro.status);
                 const bateTexto =
-                    livro.titulo.toLowerCase().includes(termo) ||
-                    livro.autor.toLowerCase().includes(termo) ||
-                    (livro.genero &&
-                        livro.genero.toLowerCase().includes(termo));
+                    normalizarTexto(livro.titulo).includes(termo) ||
+                    normalizarTexto(livro.autor).includes(termo) ||
+                    normalizarTexto(livro.genero).includes(termo);
 
                 if (!bateTexto) return false;
 
-                if (filtroStatusAtual === "todos") {
-                    return slug === "completo" || slug === "incompleto";
-                }
-
-                if (filtroStatusAtual === "nao-iniciado") {
-                    return slug === "nao-iniciado";
-                }
-
+                if (filtroStatusAtual === "todos") return true;
                 return slug === filtroStatusAtual;
             });
 
             renderizarCards(filtrados);
         } else {
-            // Modo offline (cards estáticos do HTML)
             document
                 .querySelectorAll(".grade-livros-estante .card-livro")
                 .forEach((card) => {
-                    const titulo = card
-                        .querySelector("h3")
-                        .innerText.toLowerCase();
-                    const autor = card
-                        .querySelector(".autor")
-                        .innerText.toLowerCase();
-                    const statusCard = (card.dataset.status || "nao-iniciado")
-                        .toLowerCase()
-                        .trim();
+                    const titulo = normalizarTexto(
+                        card.querySelector("h3")?.textContent,
+                    );
+                    const autor = normalizarTexto(
+                        card.querySelector(".autor")?.textContent,
+                    );
+                    const statusRaw = card.dataset.status || "";
+                    const salvoCard = estaNaEstante({ status: statusRaw });
+                    const slugCard = mapearStatusParaFiltro(statusRaw);
 
                     const bateTexto =
                         titulo.includes(termo) || autor.includes(termo);
                     let bateStatus = false;
 
-                    if (filtroStatusAtual === "todos") {
-                        bateStatus =
-                            statusCard === "completo" ||
-                            statusCard === "incompleto";
+                    if (!salvoCard) {
+                        bateStatus = false;
+                    } else if (filtroStatusAtual === "todos") {
+                        bateStatus = true;
                     } else {
-                        bateStatus = statusCard === filtroStatusAtual;
+                        bateStatus = slugCard === filtroStatusAtual;
                     }
 
                     card.style.display =
@@ -282,11 +344,19 @@ document.addEventListener("DOMContentLoaded", () => {
             pills.forEach((p) => p.classList.remove("active"));
             pill.classList.add("active");
 
-            const texto = pill.innerText.toLowerCase().trim();
+            const texto = normalizarTexto(pill.innerText);
             if (texto === "todos") filtroStatusAtual = "todos";
-            else if (texto === "completo") filtroStatusAtual = "completo";
-            else if (texto === "incompleto") filtroStatusAtual = "incompleto";
-            else filtroStatusAtual = "nao-iniciado";
+            else if (texto === "completo" || texto === "concluído")
+                filtroStatusAtual = "completo";
+            else if (
+                texto === "incompleto" ||
+                texto === "leitura iniciada" ||
+                texto === "lendo"
+            ) {
+                filtroStatusAtual = "incompleto";
+            } else {
+                filtroStatusAtual = "nao-iniciado";
+            }
 
             aplicarFiltros();
         });
@@ -294,8 +364,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (inputBusca) inputBusca.addEventListener("input", aplicarFiltros);
 
-    // MODAL DE DETALHES
-    function abrirModal(livro) {
+    function abrirModal(livro, indiceLivro = 0) {
         if (!modal) return;
         modalCoverImg.src = livro.capaUrl;
         modalCategory.textContent = livro.genero;
@@ -307,6 +376,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         modal.classList.add("open");
         modal.setAttribute("aria-hidden", "false");
+        window.EntrelinhasAvaliacoes?.montarNoModal({
+            modal,
+            livro,
+            indiceLivro,
+        });
     }
 
     function fecharModal() {
@@ -326,26 +400,55 @@ document.addEventListener("DOMContentLoaded", () => {
             fecharModal();
     });
 
-    // FALLBACK OFFLINE (GITHUB PAGES)
     function configurarModoOffline() {
         document
             .querySelectorAll(".grade-livros-estante .card-livro")
-            .forEach((card) => {
+            .forEach((card, indice) => {
+                const btnStatus = card.querySelector(".btn-adicionar");
+                if (btnStatus) {
+                    const statusInicial = card.dataset.status || "nao-iniciado";
+                    btnStatus.textContent =
+                        obterRotuloBotaoStatus(statusInicial);
+                    aplicarEstiloBotaoStatus(
+                        btnStatus,
+                        mapearStatusParaFiltro(statusInicial),
+                    );
+
+                    btnStatus.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        const proximo = obterProximoStatus(
+                            card.dataset.status || "nao-iniciado",
+                        );
+                        const novoSlug = mapearStatusParaFiltro(proximo);
+                        card.dataset.status = novoSlug;
+                        btnStatus.textContent = obterRotuloBotaoStatus(proximo);
+                        aplicarEstiloBotaoStatus(btnStatus, novoSlug);
+                        aplicarFiltros();
+                    });
+                }
+
                 card.addEventListener("click", (e) => {
                     if (e.target.closest("button")) return;
-                    abrirModal({
-                        titulo: card.querySelector("h3").textContent.trim(),
-                        autor: card.querySelector(".autor").textContent.trim(),
-                        genero: card
-                            .querySelector(".tag-categoria")
-                            .textContent.trim(),
-                        capaUrl: card
-                            .querySelector(".capa-wrapper img")
-                            .getAttribute("src"),
-                        sinopse: "Livro salvo na sua estante pessoal.",
-                    });
+                    abrirModal(
+                        {
+                            titulo: card.querySelector("h3").textContent.trim(),
+                            autor: card
+                                .querySelector(".autor")
+                                .textContent.trim(),
+                            genero: card
+                                .querySelector(".tag-categoria")
+                                .textContent.trim(),
+                            capaUrl: card
+                                .querySelector(".capa-wrapper img")
+                                .getAttribute("src"),
+                            sinopse: "Livro salvo na sua estante pessoal.",
+                        },
+                        indice,
+                    );
                 });
             });
+
+        aplicarFiltros();
     }
 
     carregarEstante();

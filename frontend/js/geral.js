@@ -1,25 +1,31 @@
-document.addEventListener('DOMContentLoaded', () => {
-    
-    const btnHamburguer = document.getElementById('btnHamburguer');
-    const menuPrincipal = document.getElementById('menuPrincipal');
+document.addEventListener("DOMContentLoaded", () => {
+    const btnHamburguer = document.getElementById("btnHamburguer");
+    const menuPrincipal = document.getElementById("menuPrincipal");
 
-
-    const rawUser = localStorage.getItem('usuarioLogado');
+    const rawUser = localStorage.getItem("usuarioLogado");
     const usuario = rawUser ? JSON.parse(rawUser) : null;
 
-    const menu = document.getElementById('menuPrincipal') || document.querySelector('nav.menu');
+    const menu =
+        document.getElementById("menuPrincipal") ||
+        document.querySelector("nav.menu");
     if (!menu) return;
 
-    const links = Array.from(menu.querySelectorAll('a'));
-    const linkEntrar = menu.querySelector('.btn-entrar') || links.find(a => a.textContent.trim().toLowerCase() === 'entrar');
-    const linkPerfil = links.find(a => a.textContent.trim().toLowerCase() === 'perfil' || a.getAttribute('href') === '#');
+    const links = Array.from(menu.querySelectorAll("a"));
+    const linkEntrar =
+        menu.querySelector(".btn-entrar") ||
+        links.find((a) => a.textContent.trim().toLowerCase() === "entrar");
+    const linkPerfil = links.find(
+        (a) =>
+            a.textContent.trim().toLowerCase() === "perfil" ||
+            a.getAttribute("href") === "#",
+    );
 
     if (usuario && usuario.nome) {
-        if (linkEntrar) linkEntrar.style.display = 'none';
+        if (linkEntrar) linkEntrar.style.display = "none";
         if (linkPerfil) {
             linkPerfil.textContent = usuario.nome;
-            linkPerfil.href = '#perfil';
-            linkPerfil.addEventListener('click', (e) => {
+            linkPerfil.href = "#perfil";
+            linkPerfil.addEventListener("click", (e) => {
                 e.preventDefault();
                 abrirDrawerPerfil(usuario);
             });
@@ -27,15 +33,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function criarDrawerSeNaoExistir() {
-        if (document.getElementById('drawerPerfil')) return;
+        if (document.getElementById("drawerPerfil")) return;
 
-        const overlay = document.createElement('div');
-        overlay.id = 'drawerPerfilOverlay';
-        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;z-index:998;';
+        const overlay = document.createElement("div");
+        overlay.id = "drawerPerfilOverlay";
+        overlay.style.cssText =
+            "position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;z-index:998;";
 
-        const drawer = document.createElement('aside');
-        drawer.id = 'drawerPerfil';
-        drawer.style.cssText = 'position:fixed;top:0;right:-340px;width:320px;max-width:90vw;height:100vh;background:#FFF9F7;box-shadow:-6px 0 24px rgba(0,0,0,0.12);padding:24px;z-index:999;transition:right 0.25s ease;display:flex;flex-direction:column;gap:16px;';
+        const drawer = document.createElement("aside");
+        drawer.id = "drawerPerfil";
+        drawer.style.cssText =
+            "position:fixed;top:0;right:-340px;width:320px;max-width:90vw;height:100vh;background:#FFF9F7;box-shadow:-6px 0 24px rgba(0,0,0,0.12);padding:24px;z-index:999;transition:right 0.25s ease;display:flex;flex-direction:column;gap:16px;";
 
         drawer.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eadcdd;padding-bottom:12px;">
@@ -53,66 +61,659 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(drawer);
 
         const fechar = () => {
-            drawer.style.right = '-340px';
-            overlay.style.display = 'none';
+            drawer.style.right = "-340px";
+            overlay.style.display = "none";
         };
 
-        overlay.addEventListener('click', fechar);
-        drawer.querySelector('#fecharDrawerPerfil').addEventListener('click', fechar);
-        drawer.querySelector('#btnSairConta').addEventListener('click', () => {
-            localStorage.removeItem('usuarioLogado');
+        overlay.addEventListener("click", fechar);
+        drawer
+            .querySelector("#fecharDrawerPerfil")
+            .addEventListener("click", fechar);
+        drawer.querySelector("#btnSairConta").addEventListener("click", () => {
+            localStorage.removeItem("usuarioLogado");
             window.location.reload();
         });
     }
 
-    function abrirDrawerPerfil(user) {
-        criarDrawerSeNaoExistir();
-        const overlay = document.getElementById('drawerPerfilOverlay');
-        const drawer = document.getElementById('drawerPerfil');
-        const conteudo = document.getElementById('conteudoDrawerPerfil');
-
-        const naMesmaPastaPages = window.location.pathname.includes('/pages/');
-        const linkEstante = document.getElementById('irPreferidosDrawer');
-        if (linkEstante) {
-            linkEstante.href = naMesmaPastaPages ? 'minhaEstante.html' : 'pages/minhaEstante.html';
-        }
-
-        conteudo.innerHTML = `
-            <p style="margin:0;"><strong>Nome:</strong> ${user.nome}</p>
-            <p style="margin:0;"><strong>E-mail:</strong> ${user.email || 'Não informado'}</p>
-        `;
-
-        overlay.style.display = 'block';
-        drawer.style.right = '0';
-    }
-
     if (btnHamburguer && menuPrincipal) {
-        const icone = btnHamburguer.querySelector('i');
+        const icone = btnHamburguer.querySelector("i");
 
-        btnHamburguer.addEventListener('click', () => {
-            const estaAberto = menuPrincipal.classList.toggle('aberto');
-            btnHamburguer.setAttribute('aria-expanded', estaAberto);
-            btnHamburguer.setAttribute('aria-label', estaAberto ? 'Fechar menu' : 'Abrir menu');
+        btnHamburguer.addEventListener("click", () => {
+            const estaAberto = menuPrincipal.classList.toggle("aberto");
+            btnHamburguer.setAttribute("aria-expanded", estaAberto);
+            btnHamburguer.setAttribute(
+                "aria-label",
+                estaAberto ? "Fechar menu" : "Abrir menu",
+            );
 
             if (icone) {
-                icone.classList.toggle('bx-menu', !estaAberto);
-                icone.classList.toggle('bx-x', estaAberto);
+                icone.classList.toggle("bx-menu", !estaAberto);
+                icone.classList.toggle("bx-x", estaAberto);
             }
         });
 
-        // Fecha o menu ao clicar em qualquer link
-        menuPrincipal.querySelectorAll('a').forEach(link => {
-            link.addEventListener('click', () => {
-                menuPrincipal.classList.remove('aberto');
-                btnHamburguer.setAttribute('aria-expanded', 'false');
+        menuPrincipal.querySelectorAll("a").forEach((link) => {
+            link.addEventListener("click", () => {
+                menuPrincipal.classList.remove("aberto");
+                btnHamburguer.setAttribute("aria-expanded", "false");
                 if (icone) {
-                    icone.classList.add('bx-menu');
-                    icone.classList.remove('bx-x');
+                    icone.classList.add("bx-menu");
+                    icone.classList.remove("bx-x");
                 }
             });
         });
     }
 
-    
+    function abrirDrawerPerfil(user) {
+        criarDrawerSeNaoExistir();
+        const overlay = document.getElementById("drawerPerfilOverlay");
+        const drawer = document.getElementById("drawerPerfil");
+        const conteudo = document.getElementById("conteudoDrawerPerfil");
 
+        const naMesmaPastaPages = window.location.pathname.includes("/pages/");
+        const linkEstante = document.getElementById("irPreferidosDrawer");
+        if (linkEstante) {
+            linkEstante.href = naMesmaPastaPages
+                ? "minhaEstante.html"
+                : "pages/minhaEstante.html";
+        }
+
+        async function obterQuantidadeLivrosSalvos() {
+            try {
+                const resp = await fetch("http://localhost:8080/api/livros");
+                if (!resp.ok) throw new Error("Falha ao buscar livros");
+                const livros = await resp.json();
+                return livros.filter(
+                    (livro) =>
+                        livro.status &&
+                        String(livro.status).trim().toLowerCase() !==
+                            "fora da estante",
+                ).length;
+            } catch (erro) {
+                console.warn("Back-end offline ao contar livros salvos:", erro);
+                const cardsNaTela = document.querySelectorAll(".btn-adicionar");
+                if (cardsNaTela.length > 0) {
+                    return Array.from(cardsNaTela).filter(
+                        (btn) => btn.innerText.trim() !== "+ Minha Estante",
+                    ).length;
+                }
+                return 0;
+            }
+        }
+
+        function renderizarInfoBasica(usuarioAtual) {
+            conteudo.innerHTML = `
+                <p style="margin:0;"><strong>Nome:</strong> <span id="perfilNomeTexto">${usuarioAtual.nome}</span></p>
+                <p style="margin:0;"><strong>E-mail:</strong> <span id="perfilEmailTexto">${usuarioAtual.email || "Não informado"}</span></p>
+                <p style="margin:0;"><strong>Livros salvos:</strong> <span id="perfilQtdLivrosSalvos">Carregando...</span></p>
+
+                <div style="display:flex;gap:8px;margin-top:10px;">
+                    <button type="button" id="btnEditarConta" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #814b5b;background:#fff;color:#814b5b;font-weight:600;cursor:pointer;">
+                        Editar conta
+                    </button>
+                    <button type="button" id="btnExcluirConta" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #b3261e;background:#fff5f5;color:#b3261e;font-weight:600;cursor:pointer;">
+                        Excluir conta
+                    </button>
+                </div>
+
+                <div id="areaEdicaoConta" style="display:none;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #eadcdd;">
+                    <label style="font-size:12px;font-weight:700;">Novo nome</label>
+                    <input type="text" id="inputEditarNome" value="${usuarioAtual.nome || ""}" style="padding:8px 10px;border:1px solid #d9b8c4;border-radius:8px;" />
+
+                    <label style="font-size:12px;font-weight:700;">Novo e-mail</label>
+                    <input type="email" id="inputEditarEmail" value="${usuarioAtual.email || ""}" style="padding:8px 10px;border:1px solid #d9b8c4;border-radius:8px;" />
+
+                    <small id="erroEditarConta" style="display:none;color:#b3261e;font-size:12px;font-weight:600;"></small>
+
+                    <div style="display:flex;gap:8px;margin-top:4px;">
+                        <button type="button" id="btnSalvarEdicaoConta" style="flex:1;padding:8px;border-radius:8px;border:none;background:#814b5b;color:#fff;font-weight:600;cursor:pointer;">
+                            Salvar
+                        </button>
+                        <button type="button" id="btnCancelarEdicaoConta" style="padding:8px 10px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#444;cursor:pointer;">
+                            Cancelar
+                        </button>
+                    </div>
+                </div>
+
+                <div id="areaConfirmarExclusao" style="display:none;flex-direction:column;gap:8px;margin-top:10px;padding:10px;border-radius:8px;background:#fff5f5;border:1px solid #f2b8b5;">
+                    <p style="margin:0;font-size:13px;color:#b3261e;font-weight:600;">Tem certeza que deseja excluir esta conta?</p>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" id="btnConfirmarExcluirConta" style="flex:1;padding:8px;border-radius:8px;border:none;background:#b3261e;color:#fff;font-weight:600;cursor:pointer;">
+                            Sim, excluir
+                        </button>
+                        <button type="button" id="btnCancelarExcluirConta" style="padding:8px 10px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#444;cursor:pointer;">
+                            Cancelar
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            obterQuantidadeLivrosSalvos().then((qtd) => {
+                const spanQtd = document.getElementById(
+                    "perfilQtdLivrosSalvos",
+                );
+                if (spanQtd) {
+                    spanQtd.textContent = `${qtd} ${qtd === 1 ? "livro" : "livros"}`;
+                }
+            });
+
+            const areaEdicao = document.getElementById("areaEdicaoConta");
+            const areaExclusao = document.getElementById(
+                "areaConfirmarExclusao",
+            );
+            const erroEditar = document.getElementById("erroEditarConta");
+
+            document
+                .getElementById("btnEditarConta")
+                .addEventListener("click", () => {
+                    areaExclusao.style.display = "none";
+                    areaEdicao.style.display =
+                        areaEdicao.style.display === "flex" ? "none" : "flex";
+                });
+
+            document
+                .getElementById("btnCancelarEdicaoConta")
+                .addEventListener("click", () => {
+                    areaEdicao.style.display = "none";
+                    erroEditar.style.display = "none";
+                });
+
+            document
+                .getElementById("btnSalvarEdicaoConta")
+                .addEventListener("click", async () => {
+                    const novoNome = document
+                        .getElementById("inputEditarNome")
+                        .value.trim();
+                    const novoEmail = document
+                        .getElementById("inputEditarEmail")
+                        .value.trim();
+
+                    if (!novoNome || !novoEmail) {
+                        erroEditar.textContent = "Preencha nome e e-mail.";
+                        erroEditar.style.display = "block";
+                        return;
+                    }
+
+                    let usuarioAtualizado = {
+                        ...usuarioAtual,
+                        nome: novoNome,
+                        email: novoEmail,
+                    };
+
+                    if (usuarioAtual.id && !usuarioAtual.modoOffline) {
+                        try {
+                            const resp = await fetch(
+                                `http://localhost:8080/api/usuarios/${usuarioAtual.id}`,
+                                {
+                                    method: "PUT",
+                                    headers: {
+                                        "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify(usuarioAtualizado),
+                                },
+                            );
+                            if (resp.ok) {
+                                const dadosApi = await resp
+                                    .json()
+                                    .catch(() => null);
+                                if (dadosApi)
+                                    usuarioAtualizado = {
+                                        ...usuarioAtualizado,
+                                        ...dadosApi,
+                                    };
+                            }
+                        } catch (e) {
+                            console.warn(
+                                "Back-end offline ao editar conta; salvando localmente:",
+                                e,
+                            );
+                        }
+                    }
+
+                    localStorage.setItem(
+                        "usuarioLogado",
+                        JSON.stringify(usuarioAtualizado),
+                    );
+                    if (linkPerfil)
+                        linkPerfil.textContent = usuarioAtualizado.nome;
+                    renderizarInfoBasica(usuarioAtualizado);
+                });
+
+            document
+                .getElementById("btnExcluirConta")
+                .addEventListener("click", () => {
+                    areaEdicao.style.display = "none";
+                    areaExclusao.style.display =
+                        areaExclusao.style.display === "flex" ? "none" : "flex";
+                });
+
+            document
+                .getElementById("btnCancelarExcluirConta")
+                .addEventListener("click", () => {
+                    areaExclusao.style.display = "none";
+                });
+
+            document
+                .getElementById("btnConfirmarExcluirConta")
+                .addEventListener("click", async () => {
+                    if (usuarioAtual.id && !usuarioAtual.modoOffline) {
+                        try {
+                            await fetch(
+                                `http://localhost:8080/api/usuarios/${usuarioAtual.id}`,
+                                {
+                                    method: "DELETE",
+                                },
+                            );
+                        } catch (e) {
+                            console.warn(
+                                "Back-end offline ao excluir conta; removendo sessão local:",
+                                e,
+                            );
+                        }
+                    }
+
+                    localStorage.removeItem("usuarioLogado");
+                    window.location.href = naMesmaPastaPages
+                        ? "login.html"
+                        : "pages/login.html";
+                });
+        }
+
+        renderizarInfoBasica(user);
+        overlay.style.display = "block";
+        drawer.style.right = "0";
+    }
+
+
+    async function copiarTextoSeguro(texto) {
+        if (navigator.clipboard && window.isSecureContext) {
+            try {
+                await navigator.clipboard.writeText(texto);
+                return true;
+            } catch (_) {
+                // Continua para o fallback abaixo
+            }
+        }
+
+        try {
+            const areaTemp = document.createElement("textarea");
+            areaTemp.value = texto;
+            areaTemp.setAttribute("readonly", "");
+            areaTemp.style.position = "fixed";
+            areaTemp.style.opacity = "0";
+            document.body.appendChild(areaTemp);
+            areaTemp.select();
+            const copiou = document.execCommand("copy");
+            document.body.removeChild(areaTemp);
+            return Boolean(copiou);
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function configurarBotaoIndicarNoModal(modal, livro) {
+        if (!modal || !livro) return;
+        const btnIndicar = modal.querySelector(".btn-recommend");
+        if (!btnIndicar) return;
+
+        if (!btnIndicar.dataset.textoOriginal) {
+            btnIndicar.dataset.textoOriginal = btnIndicar.textContent.trim();
+        }
+
+        const novoBotao = btnIndicar.cloneNode(true);
+        btnIndicar.replaceWith(novoBotao);
+
+        novoBotao.addEventListener("click", async () => {
+            const titulo = (
+                modal.querySelector("#modalTitle")?.textContent ||
+                livro.titulo ||
+                ""
+            ).trim();
+            const autor = (
+                modal.querySelector("#modalAuthor")?.textContent ||
+                livro.autor ||
+                ""
+            ).trim();
+
+            const textoIndicacao = autor
+                ? `Indicação de leitura: "${titulo}" — ${autor} (Entrelinhas)`
+                : `Indicação de leitura: "${titulo}" (Entrelinhas)`;
+
+            const ok = await copiarTextoSeguro(textoIndicacao);
+
+            let aviso = modal.querySelector("#avisoCopiaIndicacao");
+            if (!aviso) {
+                aviso = document.createElement("small");
+                aviso.id = "avisoCopiaIndicacao";
+                aviso.style.cssText =
+                    "display:block;margin-top:-8px;margin-bottom:12px;font-size:12px;font-weight:600;color:#814b5b;";
+                novoBotao.parentElement?.insertAdjacentElement("afterend", aviso);
+            }
+
+            if (ok) {
+                novoBotao.textContent = "✓ Copiado!";
+                aviso.textContent = `"${titulo}" copiado para a área de transferência.`;
+            } else {
+                aviso.textContent = `Título para copiar: ${titulo}`;
+            }
+
+            setTimeout(() => {
+                novoBotao.textContent =
+                    novoBotao.dataset.textoOriginal || "Indicar para alguém";
+            }, 2000);
+        });
+    }
+
+    // --- AVALIAÇÕES, MÉDIA E COMENTÁRIOS GLOBAIS NO MODAL ---
+    const CHAVE_AVALIACOES_STORAGE = "entrelinhasAvaliacoesLivros";
+
+    const AVALIACOES_INICIAIS_5_LIVROS = {
+        0: [
+            {
+                autor: "Marina Souza",
+                nota: 5,
+                texto: "Leitura super leve e envolvente, prende do início ao fim.",
+            },
+            {
+                autor: "Lucas Ferreira",
+                nota: 4,
+                texto: "História muito criativa e fácil de acompanhar.",
+            },
+        ],
+        1: [
+            {
+                autor: "Camila Rocha",
+                nota: 5,
+                texto: "Emocionante e bem escrita, daquelas leituras que marcam.",
+            },
+        ],
+        2: [
+            {
+                autor: "Rafael Lima",
+                nota: 5,
+                texto: "Ótimo ritmo e personagens cativantes.",
+            },
+            {
+                autor: "Beatriz Alves",
+                nota: 4,
+                texto: "Gostei bastante da trama e das escolhas dos personagens.",
+            },
+        ],
+        3: [
+            {
+                autor: "Diego Santos",
+                nota: 4,
+                texto: "Reflexões muito boas e leitura fluida.",
+            },
+        ],
+        4: [
+            {
+                autor: "Ana Clara",
+                nota: 5,
+                texto: "Recomendo demais! História forte e difícil de largar.",
+            },
+        ],
+    };
+
+    function obterUsuarioContaLogada() {
+        try {
+            const raw = localStorage.getItem("usuarioLogado");
+            if (!raw) return null;
+            const userObj = JSON.parse(raw);
+            if (!userObj || !userObj.nome) return null;
+            if (userObj.modoOffline) return null;
+            return userObj;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function chaveAvaliacaoLivro(livro, indiceLivro = 0) {
+        const tituloLimpo = String(livro?.titulo || `livro-${indiceLivro}`)
+            .toLowerCase()
+            .trim()
+            .replace(/\s+/g, "-");
+        return livro?.id
+            ? `id-${livro.id}-${tituloLimpo}`
+            : `titulo-${tituloLimpo}`;
+    }
+
+    function lerAvaliacoesLivro(livro, indiceLivro = 0) {
+        let mapa = {};
+        try {
+            mapa = JSON.parse(
+                localStorage.getItem(CHAVE_AVALIACOES_STORAGE) || "{}",
+            );
+        } catch (_) {
+            mapa = {};
+        }
+
+        const chave = chaveAvaliacaoLivro(livro, indiceLivro);
+        if (Array.isArray(mapa[chave])) {
+            return mapa[chave];
+        }
+
+        const baseInicial = AVALIACOES_INICIAIS_5_LIVROS[indiceLivro] || [];
+        mapa[chave] = [...baseInicial];
+        localStorage.setItem(CHAVE_AVALIACOES_STORAGE, JSON.stringify(mapa));
+        return mapa[chave];
+    }
+
+    function gravarAvaliacaoLivro(livro, indiceLivro = 0, novaAvaliacao) {
+        let mapa = {};
+        try {
+            mapa = JSON.parse(
+                localStorage.getItem(CHAVE_AVALIACOES_STORAGE) || "{}",
+            );
+        } catch (_) {
+            mapa = {};
+        }
+
+        const chave = chaveAvaliacaoLivro(livro, indiceLivro);
+        const listaAtual = Array.isArray(mapa[chave])
+            ? mapa[chave]
+            : [...(AVALIACOES_INICIAIS_5_LIVROS[indiceLivro] || [])];
+
+        listaAtual.unshift(novaAvaliacao);
+        mapa[chave] = listaAtual;
+        localStorage.setItem(CHAVE_AVALIACOES_STORAGE, JSON.stringify(mapa));
+        return listaAtual;
+    }
+
+    function calcularMediaAvaliacoes(avaliacoes, notaFallback = null) {
+        if (!Array.isArray(avaliacoes) || avaliacoes.length === 0) {
+            return notaFallback ? Number(notaFallback).toFixed(1) : "0.0";
+        }
+        const soma = avaliacoes.reduce(
+            (total, item) => total + Number(item.nota || 0),
+            0,
+        );
+        return (soma / avaliacoes.length).toFixed(1);
+    }
+
+    function estrelasTexto(nota) {
+        const qtd = Math.max(1, Math.min(5, Math.round(Number(nota) || 0)));
+        return "★".repeat(qtd) + "☆".repeat(5 - qtd);
+    }
+
+    function sincronizarNotaCard(tituloLivro, mediaFormatada) {
+        const alvo = String(tituloLivro || "")
+            .toLowerCase()
+            .trim();
+        if (!alvo) return;
+
+        document.querySelectorAll(".card-livro").forEach((card) => {
+            const tituloCard = String(
+                card.querySelector("h3")?.textContent || "",
+            )
+                .toLowerCase()
+                .trim();
+            if (tituloCard === alvo) {
+                const spanNota = card.querySelector(".nota");
+                const spanEstrelas = card.querySelector(".estrelas");
+                if (spanNota) spanNota.textContent = mediaFormatada;
+                if (spanEstrelas)
+                    spanEstrelas.textContent = estrelasTexto(mediaFormatada);
+            }
+        });
+    }
+
+    window.EntrelinhasAvaliacoes = {
+        montarNoModal({ modal, livro, indiceLivro = 0 }) {
+            if (!modal || !livro) return;
+
+            const destino =
+                modal.querySelector(".modal-info") ||
+                modal.querySelector(".modal-body") ||
+                modal.querySelector(".modal-box") ||
+                modal;
+
+            let secao = destino.querySelector(".secao-avaliacoes-modal");
+            if (!secao) {
+                secao = document.createElement("div");
+                secao.className = "secao-avaliacoes-modal";
+                destino.appendChild(secao);
+            }
+
+            let avaliacoes = lerAvaliacoesLivro(livro, indiceLivro);
+            let notaEscolhida = 5;
+            const contaAtiva = obterUsuarioContaLogada();
+            const estaEmPages = window.location.pathname.includes("/pages/");
+            const linkLogin = estaEmPages ? "login.html" : "pages/login.html";
+
+            configurarBotaoIndicarNoModal(modal, livro);
+            function renderizar() {
+                const media = calcularMediaAvaliacoes(avaliacoes, livro.nota);
+                sincronizarNotaCard(livro.titulo, media);
+
+                secao.innerHTML = `
+                    <div class="cabecalho-avaliacoes">
+                        <h4>Avaliações e comentários (${avaliacoes.length})</h4>
+                        <span class="resumo-nota-media">★ ${media} / 5.0</span>
+                    </div>
+
+                    ${
+                        contaAtiva
+                            ? `
+                        <form class="form-avaliacao-modal" id="formAvaliacaoLivro">
+                            <div class="seletor-estrelas-form" aria-label="Nota de 1 a 5 estrelas">
+                                ${[1, 2, 3, 4, 5]
+                                    .map(
+                                        (n) => `
+                                    <button
+                                        type="button"
+                                        class="btn-estrela-nota ${n <= notaEscolhida ? "ativa" : ""}"
+                                        data-nota="${n}"
+                                        aria-label="${n} estrela${n > 1 ? "s" : ""}"
+                                    >★</button>
+                                `,
+                                    )
+                                    .join("")}
+                            </div>
+
+                            <textarea
+                                id="campoComentarioLivro"
+                                rows="3"
+                                placeholder="Escreva seu comentário sobre este livro..."
+                                style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #e2c4ce;font-family:inherit;font-size:13px;resize:vertical;"
+                            ></textarea>
+                            <small class="erro-avaliacao-modal" id="erroComentarioLivro"></small>
+
+                            <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+                                <button
+                                    type="submit"
+                                    style="padding:8px 18px;border-radius:20px;border:none;background:#8d5367;color:#fff;font-weight:700;font-size:13px;cursor:pointer;"
+                                >
+                                    Enviar avaliação
+                                </button>
+                            </div>
+                        </form>
+                    `
+                            : `
+                        <div class="aviso-login-comentario">
+                            Faça login na sua conta para avaliar e comentar.
+                            <a href="${linkLogin}">Entrar</a>
+                        </div>
+                    `
+                    }
+
+                    <div class="lista-comentarios-modal">
+                        ${
+                            avaliacoes.length === 0
+                                ? `<p style="font-size:13px;color:#786b72;">Ainda não há comentários para este livro.</p>`
+                                : avaliacoes
+                                      .map(
+                                          (item) => `
+                                    <article class="item-comentario">
+                                        <div class="item-comentario-topo">
+                                            <span class="item-comentario-autor">${item.autor}</span>
+                                            <span class="item-comentario-estrelas">${estrelasTexto(item.nota)} (${item.nota}.0)</span>
+                                        </div>
+                                        <p class="item-comentario-texto">${item.texto}</p>
+                                    </article>
+                                `,
+                                      )
+                                      .join("")
+                        }
+                    </div>
+                `;
+
+                if (!contaAtiva) return;
+
+                secao
+                    .querySelectorAll(".btn-estrela-nota")
+                    .forEach((btnEst) => {
+                        btnEst.addEventListener("click", () => {
+                            notaEscolhida = Number(btnEst.dataset.nota) || 5;
+                            secao
+                                .querySelectorAll(".btn-estrela-nota")
+                                .forEach((b) => {
+                                    b.classList.toggle(
+                                        "ativa",
+                                        Number(b.dataset.nota) <= notaEscolhida,
+                                    );
+                                });
+                        });
+                    });
+
+                const form = secao.querySelector("#formAvaliacaoLivro");
+                const textarea = secao.querySelector("#campoComentarioLivro");
+                const erro = secao.querySelector("#erroComentarioLivro");
+
+                textarea?.addEventListener("input", () => {
+                    if (erro) {
+                        erro.textContent = "";
+                        erro.classList.remove("visivel");
+                    }
+                });
+
+                form?.addEventListener("submit", (e) => {
+                    e.preventDefault();
+                    const texto = (textarea?.value || "").trim();
+
+                    if (!texto) {
+                        if (erro) {
+                            erro.textContent =
+                                "Digite um comentário antes de enviar.";
+                            erro.classList.add("visivel");
+                        }
+                        return;
+                    }
+
+                    avaliacoes = gravarAvaliacaoLivro(livro, indiceLivro, {
+                        autor: contaAtiva.nome,
+                        nota: notaEscolhida,
+                        texto,
+                    });
+
+                    livro.nota = Number(
+                        calcularMediaAvaliacoes(avaliacoes, livro.nota),
+                    );
+                    renderizar();
+                });
+            }
+
+            renderizar();
+        },
+    };
 });
