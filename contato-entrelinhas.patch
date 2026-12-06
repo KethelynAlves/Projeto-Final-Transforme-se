@@ -1,0 +1,122 @@
+From b29fb0ee0176a12403a22f1954c4408e07ababc8 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Thu, 3 Dec 2026 14:43:47 -0300
+Subject: [PATCH] =?UTF-8?q?Adiciona=20se=C3=A7=C3=A3o=20de=20contato=20ao?=
+ =?UTF-8?q?=20Entrelinhas?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ frontend/css/styleIndex.css        | 26 +++++++++++++++++++++++++-
+ frontend/index.html                | 10 +++++++++-
+ frontend/pages/cadastrarLivro.html |  2 +-
+ frontend/pages/explorarlivros.html |  2 +-
+ frontend/pages/minhaEstante.html   |  2 +-
+ 5 files changed, 37 insertions(+), 5 deletions(-)
+
+diff --git a/frontend/css/styleIndex.css b/frontend/css/styleIndex.css
+index 8523398..1d0d5b1 100644
+--- a/frontend/css/styleIndex.css
++++ b/frontend/css/styleIndex.css
+@@ -197,4 +197,28 @@
+     .grade-home-cards {
+         grid-template-columns: 1fr;
+     }
+-}
+\ No newline at end of file
++}
++
++.secao-contato {
++    display: flex;
++    flex-wrap: wrap;
++    align-items: center;
++    justify-content: space-between;
++    gap: 20px 32px;
++    margin-top: 56px;
++    padding: clamp(20px, 4vw, 40px);
++    border: 1px solid var(--border-light);
++    border-radius: 24px;
++    background: var(--tag-bg);
++    scroll-margin-top: 6rem;
++}
++
++.secao-contato > div {
++    flex: 1 1 28rem;
++}
++
++.secao-contato p {
++    max-width: 62ch;
++    margin-top: 8px;
++    line-height: 1.6;
++}
+diff --git a/frontend/index.html b/frontend/index.html
+index f2f2f82..71c440e 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -151,6 +151,14 @@
+ 
+         </section>
+ 
++        <section id="contato" class="secao-contato" aria-labelledby="titulo-contato">
++            <div>
++                <h2 id="titulo-contato">Contato</h2>
++                <p>Tem uma sugestão para o Entrelinhas ou encontrou algum problema na sua estante? Conte para a equipe em uma mensagem pública no GitHub.</p>
++            </div>
++            <a class="btn-hero" href="https://github.com/KethelynAlves/Projeto-Final-Transforme-se/issues/new">Escrever no GitHub</a>
++        </section>
++
+     </main>
+ 
+     <!-- Rodapé Padrão -->
+@@ -166,7 +174,7 @@
+                     <li><a href="pages/explorarlivros.html">Explorar livros</a></li>
+                     <li><a href="pages/minhaEstante.html">Minha estante</a></li>
+                     <li><a href="pages/cadastrarLivro.html">Cadastro de Livros</a></li>
+-                    <li><a href="#">Contato</a></li>
++                    <li><a href="#contato">Contato</a></li>
+                     <li class="footer-social">
+                         <a href="#" aria-label="Instagram"><i class="bx bxl-instagram"></i></a>
+                         <a href="#" aria-label="Facebook"><i class="bx bxl-facebook-circle"></i></a>
+diff --git a/frontend/pages/cadastrarLivro.html b/frontend/pages/cadastrarLivro.html
+index f6d5e3c..65f0301 100644
+--- a/frontend/pages/cadastrarLivro.html
++++ b/frontend/pages/cadastrarLivro.html
+@@ -107,7 +107,7 @@
+                     <li><a href="explorarlivros.html">Explorar livros</a></li>
+                     <li><a href="minhaEstante.html">Minha estante</a></li>
+                     <li><a href="cadastrarLivro.html">Cadastro de Livros</a></li>
+-                    <li><a href="#">Contato</a></li>
++                    <li><a href="../index.html#contato">Contato</a></li>
+                     <li class="footer-social">
+                         <a href="#" aria-label="Instagram"><i class="bx bxl-instagram"></i></a>
+                         <a href="#" aria-label="Facebook"><i class="bx bxl-facebook-circle"></i></a>
+diff --git a/frontend/pages/explorarlivros.html b/frontend/pages/explorarlivros.html
+index 09102c5..cc013fc 100644
+--- a/frontend/pages/explorarlivros.html
++++ b/frontend/pages/explorarlivros.html
+@@ -622,7 +622,7 @@
+                     <li><a href="explorarlivros.html">Explorar livros</a></li>
+                     <li><a href="minhaEstante.html">Minha estante</a></li>
+                     <li><a href="cadastrarLivro.html">Cadastro de Livros</a></li>
+-                    <li><a href="#">Contato</a></li>
++                    <li><a href="../index.html#contato">Contato</a></li>
+                     <li class="footer-social">
+                         <a href="#" aria-label="Instagram"><i class="bx bxl-instagram"></i></a>
+                         <a href="#" aria-label="Facebook"><i class="bx bxl-facebook-circle"></i></a>
+diff --git a/frontend/pages/minhaEstante.html b/frontend/pages/minhaEstante.html
+index 83104e4..6fc0034 100644
+--- a/frontend/pages/minhaEstante.html
++++ b/frontend/pages/minhaEstante.html
+@@ -250,7 +250,7 @@
+                     <li><a href="explorarlivros.html">Explorar livros</a></li>
+                     <li><a href="minhaEstante.html">Minha estante</a></li>
+                     <li><a href="cadastrarLivro.html">Cadastro de Livros</a></li>
+-                    <li><a href="#">Contato</a></li>
++                    <li><a href="../index.html#contato">Contato</a></li>
+                     <li class="footer-social">
+                         <a href="#" aria-label="Instagram"><i class="bx bxl-instagram"></i></a>
+                         <a href="#" aria-label="Facebook"><i class="bx bxl-facebook-circle"></i></a>
+-- 
+2.56.1
+
