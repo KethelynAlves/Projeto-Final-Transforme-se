@@ -44,6 +44,12 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!resposta.ok) throw new Error("Erro ao buscar livros da API");
 
             todosOsLivros = await resposta.json();
+            if (window.EntrelinhasEstanteUsuario) {
+                todosOsLivros =
+                    window.EntrelinhasEstanteUsuario.aplicarEmLista(
+                        todosOsLivros,
+                    );
+            }
             renderizarLivros(todosOsLivros);
         } catch (erro) {
             console.warn(
@@ -94,36 +100,27 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    async function alternarEstante(livro) {
+    function alternarEstante(livro) {
         if (!livro) return;
 
         const jaSalvo = estaNaEstante(livro);
         const novoStatus = jaSalvo ? "Fora da estante" : "Não iniciado";
         livro.status = novoStatus;
 
+        const itemLista = todosOsLivros.find(
+            (item) =>
+                (livro.id && String(item.id) === String(livro.id)) ||
+                String(item.titulo || "")
+                    .toLowerCase()
+                    .trim() ===
+                    String(livro.titulo || "")
+                        .toLowerCase()
+                        .trim(),
+        );
+        if (itemLista) itemLista.status = novoStatus;
+
+        window.EntrelinhasEstanteUsuario?.salvarStatus(livro, novoStatus);
         sincronizarBotoesEstante(livro);
-
-        if (!livro.id) return;
-
-        try {
-            const resp = await fetch(`${API_URL}/${livro.id}/status`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(novoStatus),
-            });
-
-            if (!resp.ok) {
-                console.warn(
-                    "API retornou erro ao atualizar status:",
-                    resp.status,
-                );
-            }
-        } catch (erro) {
-            console.warn(
-                "Back-end offline; alteração mantida apenas na sessão atual:",
-                erro,
-            );
-        }
     }
 
     if (btnSalvarModal) {
@@ -419,7 +416,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function ativarModoOffline() {
         document.querySelectorAll(".card-livro").forEach((card, indice) => {
             const btn = card.querySelector(".btn-adicionar");
-            const objOffline = {
+            const baseLivro = {
                 id: null,
                 titulo: card.querySelector("h3").textContent.trim(),
                 autor: card.querySelector(".autor").textContent.trim(),
@@ -433,6 +430,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 status: "Fora da estante",
                 _botaoCardRef: btn,
             };
+            const objOffline = window.EntrelinhasEstanteUsuario
+                ? {
+                      ...baseLivro,
+                      status: window.EntrelinhasEstanteUsuario.obterStatus(
+                          baseLivro,
+                      ),
+                  }
+                : baseLivro;
 
             if (btn) {
                 btn.addEventListener("click", (e) => {

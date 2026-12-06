@@ -4,6 +4,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!formCadastro) return;
 
+    function garantirAviso() {
+        let aviso = document.getElementById("avisoCadastroLivro");
+        if (!aviso) {
+            aviso = document.createElement("div");
+            aviso.id = "avisoCadastroLivro";
+            aviso.style.cssText =
+                "display:none;margin-top:14px;padding:12px 14px;border-radius:10px;font-size:14px;font-weight:600;line-height:1.45;";
+            formCadastro.appendChild(aviso);
+        }
+        return aviso;
+    }
+
+    function mostrarAviso(mensagem, sucesso = true) {
+        const aviso = garantirAviso();
+        if (sucesso) {
+            aviso.style.backgroundColor = "#eef7f1";
+            aviso.style.border = "1px solid #b7dec3";
+            aviso.style.color = "#2f5d3e";
+            aviso.innerHTML = `
+                <div>${mensagem}</div>
+                <div style="display:flex;gap:14px;margin-top:8px;flex-wrap:wrap;">
+                    <a href="minhaEstante.html" style="color:#814b5b;text-decoration:underline;">Ir para Minha Estante</a>
+                    <a href="explorarlivros.html" style="color:#814b5b;text-decoration:underline;">Ir para Explorar Livros</a>
+                </div>
+            `;
+        } else {
+            aviso.style.backgroundColor = "#fff5f5";
+            aviso.style.border = "1px solid #f2b8b5";
+            aviso.style.color = "#b3261e";
+            aviso.textContent = mensagem;
+        }
+        aviso.style.display = "block";
+    }
+
     function lerArquivoComoBase64(arquivo) {
         return new Promise((resolve, reject) => {
             const leitor = new FileReader();
@@ -22,6 +56,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const valorAno = document.getElementById("ano").value;
         const sinopse = document.getElementById("sinopse").value.trim();
         const inputCapa = document.getElementById("capa");
+
+        if (!titulo || !autor) {
+            mostrarAviso("Preencha título e autor para cadastrar o livro.", false);
+            return;
+        }
 
         const anoNumerico = valorAno
             ? parseInt(valorAno.substring(0, 4), 10)
@@ -53,14 +92,6 @@ document.addEventListener("DOMContentLoaded", () => {
             capaUrl,
         };
 
-        const criados = JSON.parse(
-            localStorage.getItem("livrosCriadosIds") || "[]",
-        );
-        if (livroSalvo && livroSalvo.id && !criados.includes(livroSalvo.id)) {
-            criados.push(livroSalvo.id);
-            localStorage.setItem("livrosCriadosIds", JSON.stringify(criados));
-        }
-
         try {
             const resposta = await fetch(API_URL, {
                 method: "POST",
@@ -68,15 +99,29 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: JSON.stringify(novoLivro),
             });
 
-            if (resposta.ok) {
-                alert("Livro cadastrado com sucesso!");
-                window.location.href = "explorarlivros.html";
-            } else {
-                alert("Erro ao cadastrar livro. Verifique os campos.");
+            if (!resposta.ok) {
+                mostrarAviso("Erro ao cadastrar livro. Verifique os campos.", false);
+                return;
             }
+
+            const livroSalvo = await resposta.json().catch(() => null);
+            const criados = JSON.parse(
+                localStorage.getItem("livrosCriadosIds") || "[]",
+            ).map(String);
+
+            if (livroSalvo && livroSalvo.id && !criados.includes(String(livroSalvo.id))) {
+                criados.push(String(livroSalvo.id));
+                localStorage.setItem("livrosCriadosIds", JSON.stringify(criados));
+            }
+
+            formCadastro.reset();
+            mostrarAviso(
+                `Livro "${novoLivro.titulo}" cadastrado com sucesso! Já disponível na Minha Estante e em Explorar Livros.`,
+                true,
+            );
         } catch (erro) {
             console.error("Erro ao conectar com o Spring Boot:", erro);
-            alert("Servidor offline. Inicie o back-end na porta 8080.");
+            mostrarAviso("Servidor offline. Inicie o back-end na porta 8080.", false);
         }
     });
 });

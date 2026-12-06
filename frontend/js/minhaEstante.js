@@ -52,6 +52,15 @@ document.addEventListener("DOMContentLoaded", () => {
     function mapearStatusParaFiltro(statusBanco) {
         const s = normalizarTexto(statusBanco);
         if (
+            !s ||
+            s === "fora da estante" ||
+            s === "fora-da-estante" ||
+            s === "removido" ||
+            s === "nenhum"
+        ) {
+            return "fora-da-estante";
+        }
+        if (
             s === "completo" ||
             s === "concluído" ||
             s === "concluido" ||
@@ -74,6 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function obterRotuloBotaoStatus(statusBanco) {
         const slug = mapearStatusParaFiltro(statusBanco);
+        if (slug === "fora-da-estante") return "Adicionar à estante";
         if (slug === "completo") return "Concluído";
         if (slug === "incompleto") return "Leitura iniciada";
         return "Não iniciado";
@@ -81,6 +91,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function obterProximoStatus(statusBanco) {
         const slug = mapearStatusParaFiltro(statusBanco);
+        if (slug === "fora-da-estante") return "Não iniciado";
         if (slug === "nao-iniciado") return "Leitura iniciada";
         if (slug === "incompleto") return "Concluído";
         return "Não iniciado";
@@ -94,6 +105,12 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!resposta.ok) throw new Error("Falha ao conectar com a API");
 
             todosOsLivrosBanco = await resposta.json();
+            if (window.EntrelinhasEstanteUsuario) {
+                todosOsLivrosBanco =
+                    window.EntrelinhasEstanteUsuario.aplicarEmLista(
+                        todosOsLivrosBanco,
+                    );
+            }
             aplicarFiltros();
             renderizarLivrosCriados(todosOsLivrosBanco);
         } catch (erro) {
@@ -192,17 +209,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 abrirModal({ ...livro, capaUrl: caminhoCapa }, indice);
             });
 
-            btnStatus.addEventListener("click", async (e) => {
+            btnStatus.addEventListener("click", (e) => {
                 e.stopPropagation();
                 const proximoStatus = obterProximoStatus(livro.status);
-                await atualizarStatusNoBanco(livro, proximoStatus);
+                atualizarStatusDoLivro(livro, proximoStatus);
             });
 
             card.querySelector(".btn-remover-estante").addEventListener(
                 "click",
-                async (e) => {
+                (e) => {
                     e.stopPropagation();
-                    await atualizarStatusNoBanco(livro, "Fora da estante");
+                    atualizarStatusDoLivro(livro, "Fora da estante");
                 },
             );
 
@@ -210,23 +227,10 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    async function atualizarStatusNoBanco(livro, novoStatus) {
-        try {
-            const resp = await fetch(`${API_URL}/${livro.id}/status`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(novoStatus),
-            });
-
-            if (resp.ok) {
-                livro.status = novoStatus;
-                aplicarFiltros();
-            }
-        } catch (erro) {
-            console.warn("Back-end offline; atualizando estado local:", erro);
-            livro.status = novoStatus;
-            aplicarFiltros();
-        }
+    function atualizarStatusDoLivro(livro, novoStatus) {
+        window.EntrelinhasEstanteUsuario?.salvarStatus(livro, novoStatus);
+        livro.status = novoStatus;
+        aplicarFiltros();
     }
 
     function renderizarLivrosCriados(livrosBanco) {
@@ -308,6 +312,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             renderizarCards(filtrados);
         } else {
+            let encontrouLivro = false;
             document
                 .querySelectorAll(".grade-livros-estante .card-livro")
                 .forEach((card) => {
@@ -335,7 +340,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     card.style.display =
                         bateTexto && bateStatus ? "flex" : "none";
+                    if (bateTexto && bateStatus) encontrouLivro = true;
                 });
+
+            let avisoVazio = gradeEstante?.querySelector(
+                ".estante-vazia-offline",
+            );
+            if (!encontrouLivro && gradeEstante && !avisoVazio) {
+                avisoVazio = document.createElement("p");
+                avisoVazio.className = "estante-vazia-offline";
+                avisoVazio.style.cssText =
+                    "grid-column:1/-1;text-align:center;padding:24px;color:#555;";
+                avisoVazio.innerHTML =
+                    'Nenhum livro encontrado nesta seção. <a href="explorarlivros.html">Explore os livros para adicionar.</a>';
+                gradeEstante.appendChild(avisoVazio);
+            } else if (encontrouLivro && avisoVazio) {
+                avisoVazio.remove();
+            }
         }
     }
 
@@ -405,13 +426,23 @@ document.addEventListener("DOMContentLoaded", () => {
             .querySelectorAll(".grade-livros-estante .card-livro")
             .forEach((card, indice) => {
                 const btnStatus = card.querySelector(".btn-adicionar");
+                const tituloCard =
+                    card.querySelector("h3")?.textContent?.trim() || "";
+                const statusSalvo =
+                    window.EntrelinhasEstanteUsuario?.obterStatus({
+                        titulo: tituloCard,
+                    });
+                const statusInicial =
+                    statusSalvo || card.dataset.status || "Fora da estante";
+                const statusSlug = mapearStatusParaFiltro(statusInicial);
+                card.dataset.status = statusSlug;
+
                 if (btnStatus) {
-                    const statusInicial = card.dataset.status || "nao-iniciado";
                     btnStatus.textContent =
                         obterRotuloBotaoStatus(statusInicial);
                     aplicarEstiloBotaoStatus(
                         btnStatus,
-                        mapearStatusParaFiltro(statusInicial),
+                        statusSlug,
                     );
 
                     btnStatus.addEventListener("click", (e) => {
@@ -420,6 +451,10 @@ document.addEventListener("DOMContentLoaded", () => {
                             card.dataset.status || "nao-iniciado",
                         );
                         const novoSlug = mapearStatusParaFiltro(proximo);
+                        window.EntrelinhasEstanteUsuario?.salvarStatus(
+                            { titulo: tituloCard },
+                            proximo,
+                        );
                         card.dataset.status = novoSlug;
                         btnStatus.textContent = obterRotuloBotaoStatus(proximo);
                         aplicarEstiloBotaoStatus(btnStatus, novoSlug);

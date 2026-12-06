@@ -50,6 +50,13 @@ document.addEventListener("DOMContentLoaded", () => {
         return livrosApi.find((l) => normalizar(l.titulo) === alvo) || null;
     }
 
+    function obterStatusDaEstante(livro) {
+        return (
+            window.EntrelinhasEstanteUsuario?.obterStatus(livro) ||
+            "Fora da estante"
+        );
+    }
+
     async function sincronizarEstadoInicial() {
         try {
             const resp = await fetch(API_URL);
@@ -62,18 +69,13 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         }
 
-        const estanteLocal = JSON.parse(
-            localStorage.getItem("estanteOfflineIds") || "[]",
-        ).map(String);
-
         cards.forEach((card) => {
             const titulo = card.querySelector("h3")?.textContent?.trim() || "";
             const btn = card.querySelector(".btn-adicionar");
             const livroBanco = encontrarLivroNoBanco(titulo);
-
-            const salvo = livroBanco
-                ? estaSalvo(livroBanco.status)
-                : estanteLocal.includes(normalizar(titulo));
+            const salvo = estaSalvo(
+                obterStatusDaEstante(livroBanco || { titulo }),
+            );
 
             card.dataset.salvo = salvo ? "true" : "false";
             aplicarVisualBotao(btn, salvo);
@@ -98,53 +100,12 @@ document.addEventListener("DOMContentLoaded", () => {
             card.dataset.salvo = proximoSalvo ? "true" : "false";
             aplicarVisualBotao(btn, proximoSalvo);
 
-            // Atualiza estado offline no localStorage
-            const chave = normalizar(titulo);
-            let estanteLocal = JSON.parse(
-                localStorage.getItem("estanteOfflineIds") || "[]",
-            ).map(String);
-            if (proximoSalvo) {
-                if (!estanteLocal.includes(chave)) estanteLocal.push(chave);
-            } else {
-                estanteLocal = estanteLocal.filter((item) => item !== chave);
-            }
-            localStorage.setItem(
-                "estanteOfflineIds",
-                JSON.stringify(estanteLocal),
+            const livroBanco = encontrarLivroNoBanco(titulo);
+            window.EntrelinhasEstanteUsuario?.salvarStatus(
+                livroBanco || { titulo },
+                novoStatus,
             );
-
-            // Atualiza no Spring Boot se existir no banco
-            let livroBanco = encontrarLivroNoBanco(titulo);
-            if (!livroBanco && livrosApi.length === 0) {
-                try {
-                    const respLista = await fetch(API_URL);
-                    if (respLista.ok) {
-                        livrosApi = await respLista.json();
-                        livroBanco = encontrarLivroNoBanco(titulo);
-                    }
-                } catch (_) {}
-            }
-
-            if (livroBanco && livroBanco.id) {
-                try {
-                    const resp = await fetch(
-                        `${API_URL}/${livroBanco.id}/status`,
-                        {
-                            method: "PUT",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify(novoStatus),
-                        },
-                    );
-                    if (resp.ok) {
-                        livroBanco.status = novoStatus;
-                    }
-                } catch (erro) {
-                    console.warn(
-                        "Back-end offline ao salvar status do index:",
-                        erro,
-                    );
-                }
-            }
+            if (livroBanco) livroBanco.status = novoStatus;
         });
     });
 

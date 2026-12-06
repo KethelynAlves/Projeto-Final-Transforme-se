@@ -2,6 +2,139 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnHamburguer = document.getElementById("btnHamburguer");
     const menuPrincipal = document.getElementById("menuPrincipal");
 
+    // --- 1. ESTANTE SEPARADA POR USUÁRIO NO LOCALSTORAGE ---
+    const CHAVE_ESTANTE_USUARIOS = "entrelinhasEstantePorUsuario";
+
+    function obterChaveUsuarioEstante(userObj = null) {
+        try {
+            const raw = userObj
+                ? JSON.stringify(userObj)
+                : localStorage.getItem("usuarioLogado");
+            if (!raw) return "visitante";
+            const u = JSON.parse(raw);
+            if (u && u.modoOffline) return "visitante";
+            const identificador = String(
+                u?.email || u?.id || u?.nome || "visitante",
+            )
+                .toLowerCase()
+                .trim();
+            return identificador ? `conta:${identificador}` : "visitante";
+        } catch (_) {
+            return "visitante";
+        }
+    }
+
+    function limparEstanteUsuario(userObj = null) {
+        const chaveUser = obterChaveUsuarioEstante(userObj);
+        try {
+            const todoMapa = JSON.parse(
+                localStorage.getItem(CHAVE_ESTANTE_USUARIOS) || "{}",
+            );
+            if (todoMapa && typeof todoMapa === "object") {
+                delete todoMapa[chaveUser];
+                localStorage.setItem(
+                    CHAVE_ESTANTE_USUARIOS,
+                    JSON.stringify(todoMapa),
+                );
+            }
+        } catch (_) {
+            // Ignora erro de storage
+        }
+    }
+
+    function chaveTituloEstante(livro) {
+        return `titulo:${String(livro?.titulo || "")
+            .toLowerCase()
+            .trim()}`;
+    }
+
+    function chaveItemEstante(livro) {
+        if (
+            livro &&
+            livro.id !== undefined &&
+            livro.id !== null &&
+            String(livro.id).trim() !== ""
+        ) {
+            return `id:${String(livro.id).trim()}`;
+        }
+        return chaveTituloEstante(livro);
+    }
+
+    function lerMapaEstanteUsuarioAtual() {
+        const chaveUser = obterChaveUsuarioEstante();
+        try {
+            const todoMapa = JSON.parse(
+                localStorage.getItem(CHAVE_ESTANTE_USUARIOS) || "{}",
+            );
+            return todoMapa[chaveUser] && typeof todoMapa[chaveUser] === "object"
+                ? todoMapa[chaveUser]
+                : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    window.EntrelinhasEstanteUsuario = {
+        obterChaveUsuario: obterChaveUsuarioEstante,
+        obterStatus(livro) {
+            const mapaUser = lerMapaEstanteUsuarioAtual();
+            const chaveLivro = chaveItemEstante(livro);
+            if (Object.prototype.hasOwnProperty.call(mapaUser, chaveLivro)) {
+                if (
+                    chaveLivro.startsWith("id:") &&
+                    chaveTituloEstante(livro) !== "titulo:" &&
+                    !Object.prototype.hasOwnProperty.call(
+                        mapaUser,
+                        chaveTituloEstante(livro),
+                    )
+                ) {
+                    window.EntrelinhasEstanteUsuario.salvarStatus(
+                        livro,
+                        mapaUser[chaveLivro],
+                    );
+                }
+                return mapaUser[chaveLivro];
+            }
+            const chaveTitulo = chaveTituloEstante(livro);
+            if (Object.prototype.hasOwnProperty.call(mapaUser, chaveTitulo)) {
+                return mapaUser[chaveTitulo];
+            }
+            return "Fora da estante";
+        },
+        salvarStatus(livro, novoStatus) {
+            const chaveUser = obterChaveUsuarioEstante();
+            const chaveLivro = chaveItemEstante(livro);
+            let todoMapa = {};
+            try {
+                todoMapa = JSON.parse(
+                    localStorage.getItem(CHAVE_ESTANTE_USUARIOS) || "{}",
+                );
+            } catch (_) {
+                todoMapa = {};
+            }
+            if (!todoMapa[chaveUser] || typeof todoMapa[chaveUser] !== "object") {
+                todoMapa[chaveUser] = {};
+            }
+            todoMapa[chaveUser][chaveLivro] = novoStatus;
+            const chaveTitulo = chaveTituloEstante(livro);
+            if (chaveTitulo !== "titulo:") {
+                todoMapa[chaveUser][chaveTitulo] = novoStatus;
+            }
+            localStorage.setItem(
+                CHAVE_ESTANTE_USUARIOS,
+                JSON.stringify(todoMapa),
+            );
+        },
+        aplicarEmLista(listaLivros) {
+            if (!Array.isArray(listaLivros)) return [];
+            return listaLivros.map((livro) => ({
+                ...livro,
+                status: window.EntrelinhasEstanteUsuario.obterStatus(livro),
+            }));
+        },
+    };
+
+    // --- 2. MENU E PERFIL ---
     const rawUser = localStorage.getItem("usuarioLogado");
     const usuario = rawUser ? JSON.parse(rawUser) : null;
 
@@ -119,24 +252,34 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         async function obterQuantidadeLivrosSalvos() {
+            const statusAtivos = [
+                "não iniciado",
+                "nao iniciado",
+                "leitura iniciada",
+                "incompleto",
+                "lendo",
+                "concluído",
+                "concluido",
+                "completo",
+                "lido",
+            ];
+
             try {
                 const resp = await fetch("http://localhost:8080/api/livros");
                 if (!resp.ok) throw new Error("Falha ao buscar livros");
-                const livros = await resp.json();
-                return livros.filter(
-                    (livro) =>
-                        livro.status &&
-                        String(livro.status).trim().toLowerCase() !==
-                            "fora da estante",
-                ).length;
+                let livros = await resp.json();
+                if (window.EntrelinhasEstanteUsuario) {
+                    livros =
+                        window.EntrelinhasEstanteUsuario.aplicarEmLista(livros);
+                }
+                return livros.filter((livro) => {
+                    const st = String(livro.status || "")
+                        .trim()
+                        .toLowerCase();
+                    return statusAtivos.includes(st);
+                }).length;
             } catch (erro) {
                 console.warn("Back-end offline ao contar livros salvos:", erro);
-                const cardsNaTela = document.querySelectorAll(".btn-adicionar");
-                if (cardsNaTela.length > 0) {
-                    return Array.from(cardsNaTela).filter(
-                        (btn) => btn.innerText.trim() !== "+ Minha Estante",
-                    ).length;
-                }
                 return 0;
             }
         }
@@ -296,26 +439,71 @@ document.addEventListener("DOMContentLoaded", () => {
             document
                 .getElementById("btnConfirmarExcluirConta")
                 .addEventListener("click", async () => {
-                    if (usuarioAtual.id && !usuarioAtual.modoOffline) {
-                        try {
-                            await fetch(
-                                `http://localhost:8080/api/usuarios/${usuarioAtual.id}`,
+                    const btnConfirmar = document.getElementById(
+                        "btnConfirmarExcluirConta",
+                    );
+                    if (btnConfirmar) btnConfirmar.disabled = true;
+
+                    let idParaExcluir = usuarioAtual.id;
+                    let excluiuNoBanco = false;
+
+                    try {
+                        if (!idParaExcluir && usuarioAtual.email) {
+                            const respLista = await fetch(
+                                "http://localhost:8080/api/usuarios",
+                            );
+                            if (respLista.ok) {
+                                const listaUsuarios = await respLista.json();
+                                const encontrado = listaUsuarios.find(
+                                    (u) =>
+                                        String(u.email || "")
+                                            .toLowerCase()
+                                            .trim() ===
+                                        String(usuarioAtual.email)
+                                            .toLowerCase()
+                                            .trim(),
+                                );
+                                if (encontrado) {
+                                    idParaExcluir = encontrado.id;
+                                }
+                            }
+                        }
+
+                        if (idParaExcluir) {
+                            const respDel = await fetch(
+                                `http://localhost:8080/api/usuarios/${idParaExcluir}`,
                                 {
                                     method: "DELETE",
                                 },
                             );
-                        } catch (e) {
-                            console.warn(
-                                "Back-end offline ao excluir conta; removendo sessão local:",
-                                e,
-                            );
+
+                            if (
+                                respDel.ok ||
+                                respDel.status === 204 ||
+                                respDel.status === 404
+                            ) {
+                                excluiuNoBanco = true;
+                            }
+                        } else {
+                            excluiuNoBanco = true;
+                        }
+                    } catch (e) {
+                        console.warn(
+                            "Back-end offline ao excluir conta; removendo sessão local:",
+                            e,
+                        );
+                        excluiuNoBanco = true;
+                    } finally {
+                        limparEstanteUsuario(usuarioAtual);
+                        localStorage.removeItem("usuarioLogado");
+                        if (excluiuNoBanco) {
+                            window.location.href = naMesmaPastaPages
+                                ? "login.html"
+                                : "pages/login.html";
+                        } else if (btnConfirmar) {
+                            btnConfirmar.disabled = false;
                         }
                     }
-
-                    localStorage.removeItem("usuarioLogado");
-                    window.location.href = naMesmaPastaPages
-                        ? "login.html"
-                        : "pages/login.html";
                 });
         }
 
@@ -324,7 +512,7 @@ document.addEventListener("DOMContentLoaded", () => {
         drawer.style.right = "0";
     }
 
-
+    // --- 3. COPIAR INDICAÇÃO NO MODAL ---
     async function copiarTextoSeguro(texto) {
         if (navigator.clipboard && window.isSecureContext) {
             try {
@@ -387,7 +575,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 aviso.id = "avisoCopiaIndicacao";
                 aviso.style.cssText =
                     "display:block;margin-top:-8px;margin-bottom:12px;font-size:12px;font-weight:600;color:#814b5b;";
-                novoBotao.parentElement?.insertAdjacentElement("afterend", aviso);
+                novoBotao.parentElement?.insertAdjacentElement(
+                    "afterend",
+                    aviso,
+                );
             }
 
             if (ok) {
@@ -404,7 +595,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // --- AVALIAÇÕES, MÉDIA E COMENTÁRIOS GLOBAIS NO MODAL ---
+    // --- 4. AVALIAÇÕES, MÉDIA E COMENTÁRIOS GLOBAIS NO MODAL ---
     const CHAVE_AVALIACOES_STORAGE = "entrelinhasAvaliacoesLivros";
 
     const AVALIACOES_INICIAIS_5_LIVROS = {
@@ -499,7 +690,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return mapa[chave];
     }
 
-    function gravarAvaliacaoLivro(livro, indiceLivro = 0, novaAvaliacao) {
+    function salvarListaAvaliacoesLivro(livro, indiceLivro = 0, novaLista) {
         let mapa = {};
         try {
             mapa = JSON.parse(
@@ -510,14 +701,24 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const chave = chaveAvaliacaoLivro(livro, indiceLivro);
-        const listaAtual = Array.isArray(mapa[chave])
-            ? mapa[chave]
-            : [...(AVALIACOES_INICIAIS_5_LIVROS[indiceLivro] || [])];
-
-        listaAtual.unshift(novaAvaliacao);
-        mapa[chave] = listaAtual;
+        mapa[chave] = Array.isArray(novaLista) ? novaLista : [];
         localStorage.setItem(CHAVE_AVALIACOES_STORAGE, JSON.stringify(mapa));
-        return listaAtual;
+        return mapa[chave];
+    }
+
+    function gravarAvaliacaoLivro(livro, indiceLivro = 0, novaAvaliacao) {
+        const listaAtual = [...lerAvaliacoesLivro(livro, indiceLivro)];
+        listaAtual.unshift(novaAvaliacao);
+        return salvarListaAvaliacoesLivro(livro, indiceLivro, listaAtual);
+    }
+
+    function removerAvaliacaoLivro(livro, indiceLivro = 0, indiceComentario) {
+        const listaAtual = [...lerAvaliacoesLivro(livro, indiceLivro)];
+        if (indiceComentario < 0 || indiceComentario >= listaAtual.length) {
+            return listaAtual;
+        }
+        listaAtual.splice(indiceComentario, 1);
+        return salvarListaAvaliacoesLivro(livro, indiceLivro, listaAtual);
     }
 
     function calcularMediaAvaliacoes(avaliacoes, notaFallback = null) {
@@ -580,8 +781,13 @@ document.addEventListener("DOMContentLoaded", () => {
             const contaAtiva = obterUsuarioContaLogada();
             const estaEmPages = window.location.pathname.includes("/pages/");
             const linkLogin = estaEmPages ? "login.html" : "pages/login.html";
+            const chaveContaAtiva = obterChaveUsuarioEstante(contaAtiva);
+            const emailContaAtiva = String(contaAtiva?.email || "")
+                .trim()
+                .toLowerCase();
 
             configurarBotaoIndicarNoModal(modal, livro);
+
             function renderizar() {
                 const media = calcularMediaAvaliacoes(avaliacoes, livro.nota);
                 sincronizarNotaCard(livro.titulo, media);
@@ -642,21 +848,67 @@ document.addEventListener("DOMContentLoaded", () => {
                             avaliacoes.length === 0
                                 ? `<p style="font-size:13px;color:#786b72;">Ainda não há comentários para este livro.</p>`
                                 : avaliacoes
-                                      .map(
-                                          (item) => `
+                                      .map((item, idx) => {
+                                          const ehDoUsuarioAtual =
+                                              Boolean(contaAtiva) &&
+                                              ((item.autorChave &&
+                                                  item.autorChave ===
+                                                      chaveContaAtiva) ||
+                                                  (!item.autorChave &&
+                                                      item.autorEmail &&
+                                                      emailContaAtiva &&
+                                                      String(item.autorEmail)
+                                                          .trim()
+                                                          .toLowerCase() ===
+                                                          emailContaAtiva));
+
+                                          return `
                                     <article class="item-comentario">
                                         <div class="item-comentario-topo">
                                             <span class="item-comentario-autor">${item.autor}</span>
-                                            <span class="item-comentario-estrelas">${estrelasTexto(item.nota)} (${item.nota}.0)</span>
+                                            <div style="display:flex;align-items:center;gap:8px;">
+                                                <span class="item-comentario-estrelas">${estrelasTexto(item.nota)} (${item.nota}.0)</span>
+                                                ${
+                                                    ehDoUsuarioAtual
+                                                        ? `
+                                                    <button
+                                                        type="button"
+                                                        class="btn-excluir-avaliacao"
+                                                        data-indice="${idx}"
+                                                        style="padding:3px 9px;border-radius:6px;border:1px solid #e6b8b5;background:#fff5f5;color:#b3261e;font-size:11px;font-weight:700;cursor:pointer;"
+                                                    >
+                                                        Excluir
+                                                    </button>
+                                                `
+                                                        : ""
+                                                }
+                                            </div>
                                         </div>
                                         <p class="item-comentario-texto">${item.texto}</p>
                                     </article>
-                                `,
-                                      )
+                                `;
+                                      })
                                       .join("")
                         }
                     </div>
                 `;
+
+                secao
+                    .querySelectorAll(".btn-excluir-avaliacao")
+                    .forEach((btnExc) => {
+                        btnExc.addEventListener("click", () => {
+                            const idxExc = Number(btnExc.dataset.indice);
+                            avaliacoes = removerAvaliacaoLivro(
+                                livro,
+                                indiceLivro,
+                                idxExc,
+                            );
+                            livro.nota = Number(
+                                calcularMediaAvaliacoes(avaliacoes, livro.nota),
+                            );
+                            renderizar();
+                        });
+                    });
 
                 if (!contaAtiva) return;
 
@@ -702,6 +954,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     avaliacoes = gravarAvaliacaoLivro(livro, indiceLivro, {
                         autor: contaAtiva.nome,
+                        autorChave: chaveContaAtiva,
+                        autorEmail: emailContaAtiva || null,
                         nota: notaEscolhida,
                         texto,
                     });

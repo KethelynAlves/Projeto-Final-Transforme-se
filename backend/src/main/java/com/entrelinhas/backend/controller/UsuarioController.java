@@ -1,12 +1,17 @@
 package com.entrelinhas.backend.controller;
 
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,6 +26,11 @@ public class UsuarioController {
 
     @Autowired
     private UsuarioRepository repository;
+
+    @GetMapping
+    public List<Usuario> listarTodos() {
+        return repository.findAll();
+    }
 
     @PostMapping("/cadastro")
     public ResponseEntity<?> cadastrar(@RequestBody Usuario novoUsuario) {
@@ -46,5 +56,29 @@ public class UsuarioController {
                 )))
                 .orElse(ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of("erro", "E-mail ou senha inválidos.")));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<?> atualizar(@PathVariable Long id, @RequestBody Usuario dados) {
+        return repository.findById(id)
+                .map(usuario -> {
+                    if (dados.getNome() != null && !dados.getNome().isBlank()) {
+                        usuario.setNome(dados.getNome());
+                    }
+                    if (dados.getEmail() != null && !dados.getEmail().isBlank()) {
+                        usuario.setEmail(dados.getEmail());
+                    }
+                    return ResponseEntity.ok(repository.save(usuario));
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> excluir(@PathVariable Long id) {
+        if (!repository.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
+        repository.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }
