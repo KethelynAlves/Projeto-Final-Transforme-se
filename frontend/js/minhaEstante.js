@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let todosOsLivrosBanco = [];
     let filtroStatusAtual = "todos";
+    let apiOnline = false;
 
     function normalizarTexto(valor) {
         return String(valor || "")
@@ -105,6 +106,9 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!resposta.ok) throw new Error("Falha ao conectar com a API");
 
             todosOsLivrosBanco = await resposta.json();
+            window.EntrelinhasCatalogoOffline?.registrarLivros(
+                todosOsLivrosBanco,
+            );
             if (window.EntrelinhasEstanteUsuario) {
                 todosOsLivrosBanco =
                     window.EntrelinhasEstanteUsuario.aplicarEmLista(
@@ -113,13 +117,15 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             aplicarFiltros();
             renderizarLivrosCriados(todosOsLivrosBanco);
+            apiOnline = true;
         } catch (erro) {
             console.warn(
                 "Back-end offline, ativando modo estático na estante:",
                 erro,
             );
             configurarModoOffline();
-            renderizarLivrosCriados([]);
+            renderizarLivrosCriados(todosOsLivrosBanco);
+            apiOnline = false;
         }
     }
 
@@ -227,10 +233,18 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    function atualizarStatusDoLivro(livro, novoStatus) {
+    async function atualizarStatusDoLivro(livro, novoStatus) {
         window.EntrelinhasEstanteUsuario?.salvarStatus(livro, novoStatus);
         livro.status = novoStatus;
         aplicarFiltros();
+        if (!livro.id) return;
+        try {
+            await fetch(`${API_URL}/${livro.id}/status`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(novoStatus),
+            });
+        } catch (_) {}
     }
 
     function renderizarLivrosCriados(livrosBanco) {
@@ -408,6 +422,7 @@ document.addEventListener("DOMContentLoaded", () => {
             modal,
             livro,
             indiceLivro,
+            modoOnline: apiOnline,
         });
     }
 
@@ -436,6 +451,37 @@ document.addEventListener("DOMContentLoaded", () => {
             .querySelectorAll(".grade-livros-estante .card-livro")
             .forEach((card, indice) => {
                 const btnStatus = card.querySelector(".btn-adicionar");
+                const containerBotoes = btnStatus
+                    ? btnStatus.parentElement
+                    : null;
+                let btnLixeira = card.querySelector(".btn-remover-estante");
+                if (!btnLixeira && containerBotoes) {
+                    containerBotoes.style.display = "flex";
+                    containerBotoes.style.gap = "8px";
+                    containerBotoes.style.marginTop = "auto";
+                    if (btnStatus) btnStatus.style.flex = "1";
+
+                    btnLixeira = document.createElement("button");
+                    btnLixeira.type = "button";
+                    btnLixeira.className = "btn-remover-estante";
+                    btnLixeira.title = "Remover da estante";
+                    btnLixeira.style.cssText =
+                        "padding: 8px 12px; border-radius: 10px; border: 1px solid #d9b8c4; background: #fff; color: #8D5367; cursor: pointer;";
+                    btnLixeira.innerHTML = "<i class='bx bx-trash'></i>";
+                    containerBotoes.appendChild(btnLixeira);
+                }
+
+                if (btnLixeira) {
+                    btnLixeira.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        window.EntrelinhasEstanteUsuario?.salvarStatus(
+                            { titulo: tituloCard },
+                            "Fora da estante",
+                        );
+                        card.dataset.status = "fora-da-estante";
+                        aplicarFiltros();
+                    });
+                }
                 const tituloCard =
                     card.querySelector("h3")?.textContent?.trim() || "";
                 const statusSalvo =
@@ -468,6 +514,42 @@ document.addEventListener("DOMContentLoaded", () => {
                         aplicarFiltros();
                     });
                 }
+
+                const cardsEstaticos = Array.from(
+                    document.querySelectorAll(
+                        ".grade-livros-estante .card-livro",
+                    ),
+                ).map((card) => ({
+                    id: null,
+                    titulo: card.querySelector("h3")?.textContent?.trim() || "",
+                    autor:
+                        card.querySelector(".autor")?.textContent?.trim() || "",
+                    genero:
+                        card
+                            .querySelector(".tag-categoria")
+                            ?.textContent?.trim() || "GERAL",
+                    capaUrl:
+                        card
+                            .querySelector(".capa-wrapper img")
+                            ?.getAttribute("src") || "../img/logo/icone.png",
+                    sinopse: "Livro salvo na sua estante pessoal.",
+                    status: "Fora da estante",
+                }));
+
+                window.EntrelinhasCatalogoOffline?.registrarLivros(
+                    cardsEstaticos,
+                );
+                const catalogoCompleto =
+                    window.EntrelinhasCatalogoOffline?.obterTodos() ||
+                    cardsEstaticos;
+
+                todosOsLivrosBanco = window.EntrelinhasEstanteUsuario
+                    ? window.EntrelinhasEstanteUsuario.aplicarEmLista(
+                          catalogoCompleto,
+                      )
+                    : catalogoCompleto;
+
+                aplicarFiltros();
 
                 card.addEventListener("click", (e) => {
                     if (e.target.closest("button")) return;

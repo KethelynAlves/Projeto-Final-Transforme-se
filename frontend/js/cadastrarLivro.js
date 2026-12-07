@@ -91,6 +91,7 @@ document.addEventListener("DOMContentLoaded", () => {
             anoPublicacao: anoNumerico,
             capaUrl,
         };
+        window.EntrelinhasEstanteUsuario?.salvarStatus(novoLivro, "Não iniciado");
 
         try {
             const resposta = await fetch(API_URL, {

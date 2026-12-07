@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let todosOsLivros = [];
     let livroAtualModal = null;
+    let apiOnline = false;
 
     if (btnAbrirFiltros && barraFiltros) {
         btnAbrirFiltros.addEventListener("click", () => {
@@ -44,6 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!resposta.ok) throw new Error("Erro ao buscar livros da API");
 
             todosOsLivros = await resposta.json();
+            window.EntrelinhasCatalogoOffline?.registrarLivros(todosOsLivros);
             if (window.EntrelinhasEstanteUsuario) {
                 todosOsLivros =
                     window.EntrelinhasEstanteUsuario.aplicarEmLista(
@@ -51,12 +53,14 @@ document.addEventListener("DOMContentLoaded", () => {
                     );
             }
             renderizarLivros(todosOsLivros);
+            apiOnline = true;
         } catch (erro) {
             console.warn(
                 "Back-end offline (GitHub Pages/estático), ativando modo offline:",
                 erro,
             );
             ativarModoOffline();
+            apiOnline = false;
         }
     }
 
@@ -400,6 +404,7 @@ document.addEventListener("DOMContentLoaded", () => {
             modal,
             livro,
             indiceLivro,
+            modoOnline: apiOnline,
         });
     }
 
@@ -424,6 +429,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     function ativarModoOffline() {
+        const livrosCapturados = [];
+
         document.querySelectorAll(".card-livro").forEach((card, indice) => {
             const btn = card.querySelector(".btn-adicionar");
             const baseLivro = {
@@ -440,6 +447,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 status: "Fora da estante",
                 _botaoCardRef: btn,
             };
+            livrosCapturados.push(baseLivro);
+
             const objOffline = window.EntrelinhasEstanteUsuario
                 ? {
                       ...baseLivro,
@@ -448,6 +457,8 @@ document.addEventListener("DOMContentLoaded", () => {
                       ),
                   }
                 : baseLivro;
+
+            sincronizarBotoesEstante(objOffline);
 
             if (btn) {
                 btn.addEventListener("click", (e) => {
@@ -461,6 +472,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 abrirModal(objOffline, indice);
             });
         });
+
+        window.EntrelinhasCatalogoOffline?.registrarLivros(livrosCapturados);
+
+        const criadosOffline = JSON.parse(
+            localStorage.getItem("livrosCriadosOffline") || "[]",
+        );
+        if (criadosOffline.length > 0 && gradeLivros) {
+            const listaComStatus = window.EntrelinhasEstanteUsuario
+                ? window.EntrelinhasEstanteUsuario.aplicarEmLista([
+                      ...livrosCapturados,
+                      ...criadosOffline,
+                  ])
+                : [...livrosCapturados, ...criadosOffline];
+            todosOsLivros = listaComStatus;
+            renderizarLivros(todosOsLivros);
+        }
     }
 
     carregarLivros();

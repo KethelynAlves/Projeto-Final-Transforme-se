@@ -66,7 +66,8 @@ document.addEventListener("DOMContentLoaded", () => {
             const todoMapa = JSON.parse(
                 localStorage.getItem(CHAVE_ESTANTE_USUARIOS) || "{}",
             );
-            return todoMapa[chaveUser] && typeof todoMapa[chaveUser] === "object"
+            return todoMapa[chaveUser] &&
+                typeof todoMapa[chaveUser] === "object"
                 ? todoMapa[chaveUser]
                 : {};
         } catch (_) {
@@ -112,7 +113,10 @@ document.addEventListener("DOMContentLoaded", () => {
             } catch (_) {
                 todoMapa = {};
             }
-            if (!todoMapa[chaveUser] || typeof todoMapa[chaveUser] !== "object") {
+            if (
+                !todoMapa[chaveUser] ||
+                typeof todoMapa[chaveUser] !== "object"
+            ) {
                 todoMapa[chaveUser] = {};
             }
             todoMapa[chaveUser][chaveLivro] = novoStatus;
@@ -134,7 +138,66 @@ document.addEventListener("DOMContentLoaded", () => {
         },
     };
 
-    // --- 2. MENU E PERFIL ---
+    const CHAVE_CATALOGO_OFFLINE = "entrelinhasCatalogoOffline";
+    const CHAVE_LIVROS_CRIADOS_OFFLINE = "livrosCriadosOffline";
+
+    function normalizarChaveTitulo(titulo) {
+        return String(titulo || "")
+            .toLowerCase()
+            .trim();
+    }
+
+    window.EntrelinhasCatalogoOffline = {
+        registrarLivros(lista) {
+            if (!Array.isArray(lista) || lista.length === 0) return;
+            let atual = [];
+            try {
+                atual = JSON.parse(
+                    localStorage.getItem(CHAVE_CATALOGO_OFFLINE) || "[]",
+                );
+            } catch (_) {
+                atual = [];
+            }
+            const mapa = new Map();
+            atual.forEach((l) => {
+                if (l && l.titulo) mapa.set(normalizarChaveTitulo(l.titulo), l);
+            });
+            lista.forEach((l) => {
+                if (!l || !l.titulo) return;
+                const chave = normalizarChaveTitulo(l.titulo);
+                const existente = mapa.get(chave) || {};
+                mapa.set(chave, { ...existente, ...l });
+            });
+            localStorage.setItem(
+                CHAVE_CATALOGO_OFFLINE,
+                JSON.stringify(Array.from(mapa.values())),
+            );
+        },
+        obterTodos() {
+            let base = [];
+            let criados = [];
+            try {
+                base = JSON.parse(
+                    localStorage.getItem(CHAVE_CATALOGO_OFFLINE) || "[]",
+                );
+            } catch (_) {
+                base = [];
+            }
+            try {
+                criados = JSON.parse(
+                    localStorage.getItem(CHAVE_LIVROS_CRIADOS_OFFLINE) || "[]",
+                );
+            } catch (_) {
+                criados = [];
+            }
+            const mapa = new Map();
+            [...base, ...criados].forEach((l) => {
+                if (l && l.titulo) mapa.set(normalizarChaveTitulo(l.titulo), l);
+            });
+            return Array.from(mapa.values());
+        },
+    };
+
     const rawUser = localStorage.getItem("usuarioLogado");
     const usuario = rawUser ? JSON.parse(rawUser) : null;
 
@@ -268,19 +331,54 @@ document.addEventListener("DOMContentLoaded", () => {
                 const resp = await fetch("http://localhost:8080/api/livros");
                 if (!resp.ok) throw new Error("Falha ao buscar livros");
                 let livros = await resp.json();
+                window.EntrelinhasCatalogoOffline?.registrarLivros(livros);
                 if (window.EntrelinhasEstanteUsuario) {
                     livros =
                         window.EntrelinhasEstanteUsuario.aplicarEmLista(livros);
                 }
-                return livros.filter((livro) => {
-                    const st = String(livro.status || "")
-                        .trim()
-                        .toLowerCase();
-                    return statusAtivos.includes(st);
-                }).length;
-            } catch (erro) {
-                console.warn("Back-end offline ao contar livros salvos:", erro);
-                return 0;
+                return livros.filter((livro) =>
+                    statusAtivos.includes(
+                        String(livro.status || "")
+                            .trim()
+                            .toLowerCase(),
+                    ),
+                ).length;
+            } catch (_) {
+                const livrosOffline =
+                    window.EntrelinhasCatalogoOffline?.obterTodos() || [];
+                if (
+                    livrosOffline.length > 0 &&
+                    window.EntrelinhasEstanteUsuario
+                ) {
+                    return window.EntrelinhasEstanteUsuario.aplicarEmLista(
+                        livrosOffline,
+                    ).filter((livro) =>
+                        statusAtivos.includes(
+                            String(livro.status || "")
+                                .trim()
+                                .toLowerCase(),
+                        ),
+                    ).length;
+                }
+
+                const chaveUser =
+                    window.EntrelinhasEstanteUsuario?.obterChaveUsuario?.() ||
+                    "visitante";
+                const mapaTodo = JSON.parse(
+                    localStorage.getItem("entrelinhasEstantePorUsuario") ||
+                        "{}",
+                );
+                const mapaUser = mapaTodo[chaveUser] || {};
+                const chavesTitulo = Object.entries(mapaUser).filter(
+                    ([k, st]) =>
+                        k.startsWith("titulo:") &&
+                        statusAtivos.includes(
+                            String(st || "")
+                                .trim()
+                                .toLowerCase(),
+                        ),
+                );
+                return chavesTitulo.length;
             }
         }
 
@@ -512,15 +610,12 @@ document.addEventListener("DOMContentLoaded", () => {
         drawer.style.right = "0";
     }
 
-    // --- 3. COPIAR INDICAÇÃO NO MODAL ---
     async function copiarTextoSeguro(texto) {
         if (navigator.clipboard && window.isSecureContext) {
             try {
                 await navigator.clipboard.writeText(texto);
                 return true;
-            } catch (_) {
-                // Continua para o fallback abaixo
-            }
+            } catch (_) {}
         }
 
         try {
@@ -541,8 +636,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function configurarBotaoIndicarNoModal(modal, livro) {
         if (!modal || !livro) return;
-        const btnIndicar = modal.querySelector(".btn-recommend");
-        if (!btnIndicar) return;
+
+        let btnIndicar =
+            modal.querySelector(".btn-recommend") ||
+            modal.querySelector("#btnIndicarLivro") ||
+            modal.querySelector('[data-acao="indicar"]') ||
+            Array.from(modal.querySelectorAll("button")).find((b) =>
+                b.textContent.toLowerCase().includes("indicar"),
+            );
+
+        if (!btnIndicar) {
+            const alvoBotoes =
+                modal.querySelector(".btn-save")?.parentElement ||
+                modal.querySelector(".modal-info") ||
+                modal;
+            btnIndicar = document.createElement("button");
+            btnIndicar.type = "button";
+            btnIndicar.className = "btn-recommend";
+            btnIndicar.textContent = "Indicar para alguém";
+            alvoBotoes.appendChild(btnIndicar);
+        }
 
         if (!btnIndicar.dataset.textoOriginal) {
             btnIndicar.dataset.textoOriginal = btnIndicar.textContent.trim();
@@ -574,11 +687,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 aviso = document.createElement("small");
                 aviso.id = "avisoCopiaIndicacao";
                 aviso.style.cssText =
-                    "display:block;margin-top:-8px;margin-bottom:12px;font-size:12px;font-weight:600;color:#814b5b;";
-                novoBotao.parentElement?.insertAdjacentElement(
-                    "afterend",
-                    aviso,
-                );
+                    "display:block;margin-top:8px;margin-bottom:8px;font-size:12px;font-weight:600;color:#814b5b;";
+                novoBotao.insertAdjacentElement("afterend", aviso);
             }
 
             if (ok) {
@@ -595,7 +705,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // --- 4. AVALIAÇÕES, MÉDIA E COMENTÁRIOS GLOBAIS NO MODAL ---
     const CHAVE_AVALIACOES_STORAGE = "entrelinhasAvaliacoesLivros";
 
     const AVALIACOES_INICIAIS_5_LIVROS = {
@@ -669,7 +778,11 @@ document.addEventListener("DOMContentLoaded", () => {
             : `titulo-${tituloLimpo}`;
     }
 
-    function lerAvaliacoesLivro(livro, indiceLivro = 0) {
+    function lerAvaliacoesLivro(
+        livro,
+        indiceLivro = 0,
+        incluirIniciais = true,
+    ) {
         let mapa = {};
         try {
             mapa = JSON.parse(
@@ -682,6 +795,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const chave = chaveAvaliacaoLivro(livro, indiceLivro);
         if (Array.isArray(mapa[chave])) {
             return mapa[chave];
+        }
+
+        if (!incluirIniciais) {
+            return [];
         }
 
         const baseInicial = AVALIACOES_INICIAIS_5_LIVROS[indiceLivro] || [];
@@ -706,14 +823,28 @@ document.addEventListener("DOMContentLoaded", () => {
         return mapa[chave];
     }
 
-    function gravarAvaliacaoLivro(livro, indiceLivro = 0, novaAvaliacao) {
-        const listaAtual = [...lerAvaliacoesLivro(livro, indiceLivro)];
+    function gravarAvaliacaoLivro(
+        livro,
+        indiceLivro = 0,
+        novaAvaliacao,
+        incluirIniciais = true,
+    ) {
+        const listaAtual = [
+            ...lerAvaliacoesLivro(livro, indiceLivro, incluirIniciais),
+        ];
         listaAtual.unshift(novaAvaliacao);
         return salvarListaAvaliacoesLivro(livro, indiceLivro, listaAtual);
     }
 
-    function removerAvaliacaoLivro(livro, indiceLivro = 0, indiceComentario) {
-        const listaAtual = [...lerAvaliacoesLivro(livro, indiceLivro)];
+    function removerAvaliacaoLivro(
+        livro,
+        indiceLivro = 0,
+        indiceComentario,
+        incluirIniciais = true,
+    ) {
+        const listaAtual = [
+            ...lerAvaliacoesLivro(livro, indiceLivro, incluirIniciais),
+        ];
         if (indiceComentario < 0 || indiceComentario >= listaAtual.length) {
             return listaAtual;
         }
@@ -760,7 +891,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     window.EntrelinhasAvaliacoes = {
-        montarNoModal({ modal, livro, indiceLivro = 0 }) {
+        montarNoModal({ modal, livro, indiceLivro = 0, modoOnline = false }) {
             if (!modal || !livro) return;
 
             const destino =
@@ -776,7 +907,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 destino.appendChild(secao);
             }
 
-            let avaliacoes = lerAvaliacoesLivro(livro, indiceLivro);
+            const incluirIniciais = !modoOnline;
+            let avaliacoes = lerAvaliacoesLivro(
+                livro,
+                indiceLivro,
+                incluirIniciais,
+            );
             let notaEscolhida = 5;
             const contaAtiva = obterUsuarioContaLogada();
             const estaEmPages = window.location.pathname.includes("/pages/");
@@ -902,6 +1038,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                 livro,
                                 indiceLivro,
                                 idxExc,
+                                incluirIniciais,
                             );
                             livro.nota = Number(
                                 calcularMediaAvaliacoes(avaliacoes, livro.nota),
@@ -952,13 +1089,18 @@ document.addEventListener("DOMContentLoaded", () => {
                         return;
                     }
 
-                    avaliacoes = gravarAvaliacaoLivro(livro, indiceLivro, {
-                        autor: contaAtiva.nome,
-                        autorChave: chaveContaAtiva,
-                        autorEmail: emailContaAtiva || null,
-                        nota: notaEscolhida,
-                        texto,
-                    });
+                    avaliacoes = gravarAvaliacaoLivro(
+                        livro,
+                        indiceLivro,
+                        {
+                            autor: contaAtiva.nome,
+                            autorChave: chaveContaAtiva,
+                            autorEmail: emailContaAtiva || null,
+                            nota: notaEscolhida,
+                            texto,
+                        },
+                        incluirIniciais,
+                    );
 
                     livro.nota = Number(
                         calcularMediaAvaliacoes(avaliacoes, livro.nota),
