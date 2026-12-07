@@ -141,3 +141,30 @@
         grid-template-columns: 1fr;
     }
 }
+
+.secao-livros-criados {
+    margin-top: 32px;
+}
+
+.grade-livros-criados {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 240px));
+    gap: 24px;
+    justify-content: start;
+}
+
+.grade-livros-criados .card-livro {
+    max-width: 240px;
+    width: 100%;
+}
+
+.grade-livros-criados .capa-wrapper {
+    height: 300px;
+    overflow: hidden;
+}
+
+.grade-livros-criados .capa-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}

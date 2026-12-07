@@ -383,6 +383,13 @@ document.addEventListener("DOMContentLoaded", () => {
             ? `${livro.titulo} (${livro.anoPublicacao})`
             : livro.titulo;
         modalAuthor.textContent = livro.autor;
+        const modalTagsEl = document.getElementById("modalTags");
+        if (modalTagsEl) {
+            modalTagsEl.style.display = livro.genero ? "flex" : "none";
+            modalTagsEl.innerHTML = livro.genero
+                ? `<span class="tag-pill">${livro.genero}</span>`
+                : "";
+        }
         modalSynopsis.textContent = livro.sinopse;
 
         sincronizarBotoesEstante(livro);
@@ -398,6 +405,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function fecharModal() {
         if (!modal) return;
+        if (modal.contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
         modal.classList.remove("open");
         modal.setAttribute("aria-hidden", "true");
     }
