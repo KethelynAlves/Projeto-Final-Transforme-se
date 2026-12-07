@@ -89,6 +89,13 @@ document.addEventListener("DOMContentLoaded", () => {
             temErro = true;
         }
 
+        if (senha.length <= 6) {
+            mostrarErroCampo(senhaInput, "A senha deve ter mais de 6 caracteres.");
+            temErro = true;
+            inputSenha?.focus();
+            return;
+        }
+
         if (ehCadastro) {
             const nomeInput = document.getElementById("nome");
             const confirmarInput = document.getElementById("confirmar-senha");
